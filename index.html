@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character Builder: Step by Step</title>
+<style>
+:root{--ink:#2b2420;--muted:#6b5f57;--line:#cbbfb3;--paper:#fbf7f1;--card:#ffffff;--accent:#8a3b2e;--accent2:#b5651d;--ok:#3b6d11;--bad:#a32d2d;--sel:#f3e3d3}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;background:var(--paper);color:var(--ink);line-height:1.5}
+header.top{background:var(--accent);color:#fff;padding:14px 24px}
+header.top h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.5px}
+header.top p{margin:2px 0 0;font-size:14px;opacity:.85}
+.progress{display:flex;gap:4px;padding:10px 24px;background:#efe6dc;flex-wrap:wrap}
+.progress span{flex:1;min-width:60px;font-size:11px;text-align:center;padding:4px 2px;border-radius:4px;background:#e2d6c9;color:var(--muted);font-family:Arial,sans-serif}
+.progress span.done{background:#d4c2ae;color:var(--ink)}
+.progress span.cur{background:var(--accent2);color:#fff}
+main{max-width:980px;margin:0 auto;padding:20px 24px 100px}
+h2{font-size:24px;margin:6px 0 4px;color:var(--accent)}
+.lead{color:var(--muted);margin:0 0 16px;font-size:16px}
+.why{background:#fff8ec;border-left:4px solid var(--accent2);padding:10px 14px;margin:12px 0 18px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--accent2)}
+.opt.sel{border:2px solid var(--accent);background:var(--sel)}
+.opt h3{margin:0 0 4px;font-size:17px}
+.opt .tag{font-family:Arial,sans-serif;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.opt p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:16px}
+.detail h3{margin:0 0 8px;color:var(--accent)}
+.detail ul{margin:6px 0;padding-left:20px}
+.detail li{margin:3px 0;font-size:15px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label{font-size:15px}
+input[type=text],textarea,select{font-family:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:70px}
+input[type=text]{min-width:240px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#efe6dc;border-top:1px solid var(--line);padding:10px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+button{font-family:Arial,sans-serif;font-size:15px;padding:9px 18px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+.err{color:var(--bad);font-family:Arial,sans-serif;font-size:14px;min-height:18px}
+table.ab{border-collapse:collapse;width:100%;max-width:720px;background:#fff}
+table.ab th,table.ab td{border:1px solid var(--line);padding:6px 8px;text-align:center;font-size:15px}
+table.ab th{background:#f1e8de;font-family:Arial,sans-serif;font-size:13px}
+table.ab td.l{text-align:left}
+.small{font-size:13px;color:var(--muted)}
+.pill{display:inline-block;font-family:Arial,sans-serif;font-size:12px;padding:2px 8px;border-radius:10px;background:#efe6dc;margin:2px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.checks label{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 9px;display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.checks label.locked{background:#efe6dc;cursor:default}
+.checks label span.d{display:block;font-size:12.5px;color:var(--muted)}
+.counter{font-family:Arial,sans-serif;font-size:14px;font-weight:bold}
+.counter.ok{color:var(--ok)}
+.sheetwrap{background:#bbb;padding:20px 0}
+.sheetbar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+
+/* ===== CHARACTER SHEET (print/pdf) ===== */
+.sheet{width:8.5in;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#111}
+.page{width:8.5in;height:11in;background:#fff;padding:.4in .45in;margin:0 auto 20px;position:relative;overflow:hidden}
+.page-break{page-break-before:always;break-before:page}
+.sh-head{display:grid;grid-template-columns:2.3in 1fr;gap:10px;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:8px}
+.sh-name .v{font-size:20px;font-weight:bold;border-bottom:1px solid #111;min-height:26px;font-family:Georgia,serif}
+.sh-lbl{font-size:7.5px;text-transform:uppercase;letter-spacing:.4px;color:#444}
+.sh-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px}
+.sh-meta .v{font-size:11px;border-bottom:1px solid #999;min-height:15px}
+.cols{display:grid;grid-template-columns:2.15in 2.55in 1fr;gap:9px}
+.box{border:1.2px solid #111;border-radius:6px;padding:4px 6px;margin-bottom:7px}
+.box h4{margin:0 0 3px;font-size:8px;text-transform:uppercase;letter-spacing:.5px;text-align:center;color:#333}
+.abil{display:grid;grid-template-columns:.75in 1fr;gap:6px}
+.abil .stack .a{border:1.2px solid #111;border-radius:8px;text-align:center;margin-bottom:5px;padding:2px 0 3px}
+.abil .a .n{font-size:7px;text-transform:uppercase;font-weight:bold}
+.abil .a .m{font-size:18px;font-weight:bold;line-height:1.1}
+.abil .a .s{font-size:9px;border:1px solid #111;border-radius:8px;width:.36in;margin:1px auto 0}
+.li{display:flex;align-items:center;gap:4px;font-size:8.6px;line-height:1.55}
+.dot{width:7px;height:7px;border:1px solid #111;border-radius:50%;display:inline-block;flex:none}
+.dot.f{background:#111}
+.dot.x{background:#111;box-shadow:0 0 0 1.5px #fff inset,0 0 0 1px #111}
+.li .b{width:22px;text-align:right;border-bottom:1px solid #999;font-weight:bold}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
+.trio .t{border:1.2px solid #111;border-radius:6px;text-align:center;padding:3px 0}
+.trio .t .v{font-size:18px;font-weight:bold}
+.trio .t .n{font-size:7px;text-transform:uppercase}
+.hpbox .lineval{font-size:9px;border-bottom:1px solid #999;margin-bottom:4px}
+.blank{border-bottom:1px solid #bbb;height:14px}
+.write{font-size:9px;line-height:1.35}
+.write p{margin:0 0 3px}
+.att{width:100%;border-collapse:collapse;font-size:8.6px}
+.att th{font-size:7px;text-transform:uppercase;text-align:left;color:#444;border-bottom:1px solid #111}
+.att td{border-bottom:1px solid #bbb;padding:2px 2px;height:15px}
+.lines{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 15px,#ccc 15px,#ccc 16px);background-size:100% 16px}
+.foot{position:absolute;bottom:.25in;left:.45in;right:.45in;font-size:7px;color:#888;text-align:center}
+.slotrow{display:flex;align-items:center;gap:6px;font-size:9px;margin:2px 0}
+.sq{width:10px;height:10px;border:1px solid #111;display:inline-block}
+.spl{width:100%;border-collapse:collapse;font-size:8.6px}
+.spl td,.spl th{border-bottom:1px solid #bbb;padding:2px 3px;height:15px;text-align:left;vertical-align:top}
+.spl th{font-size:7px;text-transform:uppercase;color:#444;border-bottom:1px solid #111}
+@media print{
+  body{background:#fff}
+  header.top,.progress,.nav,.noprint,main>h2,main>.lead,main>.why,.sheetbar{display:none !important}
+  main{padding:0;max-width:none}
+  .sheetwrap{background:none;padding:0}
+  .page{margin:0;box-shadow:none}
+  @page{size:letter;margin:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Build Your Hero</h1>
+  <p>A step-by-step character builder for D&amp;D (2024 rules), level 1</p>
+</header>
+<div class="progress" id="progress"></div>
+<main id="main"></main>
+<div class="nav noprint">
+  <button class="ghost" id="backBtn">&larr; Back</button>
+  <div class="err" id="err"></div>
+  <button id="nextBtn">Next &rarr;</button>
+</div>
+
+<script>
+/* ======================= DATA ======================= */
+const ABIL=["STR","DEX","CON","INT","WIS","CHA"];
+const ABIL_NAME={STR:"Strength",DEX:"Dexterity",CON:"Constitution",INT:"Intelligence",WIS:"Wisdom",CHA:"Charisma"};
+const ABIL_WHAT={
+ STR:"Hitting hard with heavy weapons, lifting, climbing, shoving.",
+ DEX:"Agility and aim: bows, light blades, dodging (it boosts your AC in light armor), sneaking.",
+ CON:"Toughness: adds to your hit points every level and keeps you concentrating on spells.",
+ INT:"Book-learning and reasoning. The Wizard's spellcasting stat.",
+ WIS:"Awareness, intuition and willpower. Spellcasting for Clerics, Druids and Rangers.",
+ CHA:"Force of personality. Spellcasting for Bards, Paladins and Sorcerers."};
+const SKILLS={Acrobatics:"DEX","Animal Handling":"WIS",Arcana:"INT",Athletics:"STR",Deception:"CHA",History:"INT",Insight:"WIS",Intimidation:"CHA",Investigation:"INT",Medicine:"WIS",Nature:"INT",Perception:"WIS",Performance:"CHA",Persuasion:"CHA",Religion:"INT","Sleight of Hand":"DEX",Stealth:"DEX",Survival:"WIS"};
+const ALL_SKILLS=Object.keys(SKILLS);
+
+const WEAPONS={
+ Greataxe:{d:"1d12 slashing",ab:"STR"},Handaxe:{d:"1d6 slashing",ab:"STR",note:"thrown 20/60"},Dagger:{d:"1d4 piercing",ab:"FIN",note:"thrown 20/60"},
+ Mace:{d:"1d6 bludgeoning",ab:"STR"},Sickle:{d:"1d4 slashing",ab:"STR"},Quarterstaff:{d:"1d6 bludgeoning",ab:"STR"},
+ Greatsword:{d:"2d6 slashing",ab:"STR"},Flail:{d:"1d8 bludgeoning",ab:"STR"},Javelin:{d:"1d6 piercing",ab:"STR",note:"thrown 30/120"},
+ Spear:{d:"1d6 piercing",ab:"STR",note:"thrown 20/60"},Longsword:{d:"1d8 slashing",ab:"STR"},Scimitar:{d:"1d6 slashing",ab:"FIN"},
+ Shortsword:{d:"1d6 piercing",ab:"FIN"},Longbow:{d:"1d8 piercing",ab:"DEX",note:"range 150/600"},Shortbow:{d:"1d6 piercing",ab:"DEX",note:"range 80/320"},
+ Warhammer:{d:"1d8 bludgeoning",ab:"STR"}};
+
+const CLASSES={
+ Barbarian:{hd:12,prim:["STR"],saves:["STR","CON"],role:"Front-line brute",blurb:"A furious warrior who shrugs off blows and hits like a landslide.",
+  skillN:2,skills:["Animal Handling","Athletics","Intimidation","Nature","Perception","Survival"],
+  armor:"Light & medium armor, shields",weap:"Simple & martial weapons",
+  feats:["Rage (2/long rest): bonus action; extra damage, resistance to bludgeoning, piercing & slashing, Advantage on Strength checks/saves","Unarmored Defense: AC = 10 + Dex + Con with no armor","Weapon Mastery: use the special mastery property of 2 kinds of weapons"],
+  means:"You'll be the toughest one at the table, with the most hit points. You won't cast spells. Put your best score in Strength, then Constitution.",
+  gear:{weap:["Greataxe","Handaxe"],text:"Greataxe, 4 handaxes, explorer's pack, 15 gp"},ac:"barb"},
+ Bard:{hd:8,prim:["CHA"],saves:["DEX","CHA"],role:"Support, face, magic",blurb:"A performer whose music and words weave real magic.",
+  skillN:3,skills:ALL_SKILLS,armor:"Light armor",weap:"Simple weapons",tools:"3 musical instruments",
+  feats:["Bardic Inspiration: bonus action, give an ally a d6 to add to a roll (uses = Cha modifier per long rest)","Spellcasting (Charisma)"],
+  means:"You help everyone else succeed, talk your way past problems and cast a mix of healing and tricks. Charisma first.",
+  gear:{weap:["Dagger"],text:"Leather armor, 2 daggers, a musical instrument, entertainer's pack, 19 gp"},ac:"leather",
+  cast:{ab:"CHA",cantrips:2,prep:4,list:"Bard"}},
+ Cleric:{hd:8,prim:["WIS"],saves:["WIS","CHA"],role:"Healer, divine caster",blurb:"A priest who channels the power of the divine to heal and protect.",
+  skillN:2,skills:["History","Insight","Medicine","Persuasion","Religion"],armor:"Light & medium armor, shields",weap:"Simple weapons",
+  feats:["Spellcasting (Wisdom)","Divine Order: choose Protector or Thaumaturge"],
+  means:"You keep the party alive and can still fight. Wisdom first, then Constitution.",
+  gear:{weap:["Mace"],text:"Chain shirt, shield, mace, holy symbol, priest's pack, 7 gp"},ac:"chainshirt_shield",
+  cast:{ab:"WIS",cantrips:3,prep:4,list:"Cleric"},
+  order:{title:"Divine Order",opts:{Protector:"Trained for battle: you gain heavy armor and martial weapons. (Your starting gear stays the same; you can buy chain mail later.)",Thaumaturge:"A scholar of the divine: one extra cantrip, and a bonus to Arcana and Religion checks equal to your Wisdom modifier."}}},
+ Druid:{hd:8,prim:["WIS"],saves:["INT","WIS"],role:"Nature caster",blurb:"A guardian of the wild who calls on storms, beasts and growing things.",
+  skillN:2,skills:["Arcana","Animal Handling","Insight","Medicine","Nature","Perception","Religion","Survival"],armor:"Light armor, shields",weap:"Simple weapons",tools:"Herbalism kit",
+  feats:["Druidic: the secret language of druids","Spellcasting (Wisdom)","Primal Order: choose Magician or Warden"],
+  means:"Flexible nature magic: healing, control and damage. Wisdom first.",
+  gear:{weap:["Sickle","Quarterstaff"],text:"Leather armor, shield, sickle, druidic focus (quarterstaff), explorer's pack, herbalism kit, 9 gp"},ac:"leather_shield",
+  cast:{ab:"WIS",cantrips:2,prep:4,list:"Druid"},
+  order:{title:"Primal Order",opts:{Magician:"One extra cantrip, and a bonus to Arcana and Nature checks equal to your Wisdom modifier.",Warden:"Trained for battle: martial weapons and medium armor."}}},
+ Fighter:{hd:10,prim:["STR","DEX"],saves:["STR","CON"],role:"Weapon master",blurb:"A trained soldier, the best at fighting with any weapon or armor.",
+  skillN:2,skills:["Acrobatics","Animal Handling","Athletics","History","Insight","Intimidation","Persuasion","Perception","Survival"],
+  armor:"All armor, shields",weap:"Simple & martial weapons",
+  feats:["Fighting Style (chosen below)","Second Wind (2/long rest): bonus action, heal 1d10 + your level","Weapon Mastery: 3 kinds of weapons"],
+  means:"Simple to play and very effective. Strength for heavy weapons, or Dexterity for bows and finesse blades. Then Constitution.",
+  gearOpts:{"Heavy (chain mail, greatsword)":{weap:["Greatsword","Flail","Javelin"],text:"Chain mail, greatsword, flail, 8 javelins, dungeoneer's pack, 4 gp",ac:"chainmail"},
+            "Archer (studded leather, longbow)":{weap:["Longbow","Scimitar","Shortsword"],text:"Studded leather, scimitar, shortsword, longbow, 20 arrows, quiver, dungeoneer's pack, 11 gp",ac:"studded"}},
+  style:{Archery:"+2 to attack rolls with ranged weapons.",Defense:"+1 AC while wearing armor.","Great Weapon Fighting":"Treat 1s and 2s as 3s on damage dice for two-handed weapons.","Two-Weapon Fighting":"Add your ability modifier to the damage of your off-hand attack.",Dueling:"+2 damage with a one-handed weapon and no other weapon.",Protection:"Use your reaction and shield to impose Disadvantage on an attack against an ally next to you."}},
+ Monk:{hd:8,prim:["DEX","WIS"],saves:["STR","DEX"],role:"Fast martial artist",blurb:"A disciplined fighter who strikes with fists, feet and focus.",
+  skillN:2,skills:["Acrobatics","Athletics","History","Insight","Religion","Stealth"],armor:"None",weap:"Simple weapons, martial weapons with the Light property",tools:"One artisan's tool or instrument",
+  feats:["Martial Arts: unarmed strikes deal 1d6, use Dex, extra unarmed strike as a bonus action","Unarmored Defense: AC = 10 + Dex + Wis with no armor or shield"],
+  means:"Mobile and hard-hitting without armor. Dexterity first, then Wisdom.",
+  gear:{weap:["Spear","Dagger"],text:"Spear, 5 daggers, an artisan's tool or instrument, explorer's pack, 11 gp"},ac:"monk",monk:true},
+ Paladin:{hd:10,prim:["STR","CHA"],saves:["WIS","CHA"],role:"Holy knight",blurb:"A sworn champion who fights in heavy armor and heals with a touch.",
+  skillN:2,skills:["Athletics","Insight","Intimidation","Medicine","Persuasion","Religion"],armor:"All armor, shields",weap:"Simple & martial weapons",
+  feats:["Lay on Hands: a pool of 5 HP of healing per long rest (5 × level)","Spellcasting (Charisma)","Weapon Mastery: 2 kinds of weapons"],
+  means:"Tough front-liner with healing and some spells. Strength first, then Charisma.",
+  gear:{weap:["Longsword","Javelin"],text:"Chain mail, shield, longsword, 6 javelins, holy symbol, priest's pack, 9 gp"},ac:"chainmail_shield",
+  cast:{ab:"CHA",cantrips:0,prep:2,list:"Paladin"}},
+ Ranger:{hd:10,prim:["DEX","WIS"],saves:["STR","DEX"],role:"Wilderness hunter",blurb:"A tracker and archer at home in the wild.",
+  skillN:3,skills:["Animal Handling","Athletics","Insight","Investigation","Nature","Perception","Stealth","Survival"],armor:"Light & medium armor, shields",weap:"Simple & martial weapons",
+  feats:["Favored Enemy: Hunter's Mark is always prepared; cast it twice per long rest without a slot","Spellcasting (Wisdom)","Weapon Mastery: 2 kinds of weapons"],
+  means:"Strong with a bow, good at exploring and tracking, with a little nature magic. Dexterity first, then Wisdom.",
+  gear:{weap:["Longbow","Scimitar","Shortsword"],text:"Studded leather, scimitar, shortsword, longbow, 20 arrows, quiver, druidic focus, explorer's pack, 7 gp"},ac:"studded",
+  cast:{ab:"WIS",cantrips:0,prep:2,list:"Ranger",always:["Hunter's Mark"]}},
+ Rogue:{hd:8,prim:["DEX"],saves:["DEX","INT"],role:"Sneak, skills expert",blurb:"A nimble expert in stealth, locks and striking where it hurts.",
+  skillN:4,skills:["Acrobatics","Athletics","Deception","Insight","Intimidation","Investigation","Perception","Persuasion","Sleight of Hand","Stealth"],
+  armor:"Light armor",weap:"Simple weapons, martial weapons with Finesse or Light",tools:"Thieves' tools",
+  feats:["Expertise: double proficiency in 2 of your skills","Sneak Attack: +1d6 damage once per turn with Advantage or an ally nearby","Thieves' Cant","Weapon Mastery: 2 kinds of weapons"],
+  means:"The most skills in the game, big single hits and great at stealth. Dexterity first.",
+  gear:{weap:["Shortsword","Shortbow","Dagger"],text:"Leather armor, 2 daggers, shortsword, shortbow, 20 arrows, quiver, thieves' tools, burglar's pack, 8 gp"},ac:"leather",expertise:2,extraLang:"Thieves' Cant"},
+ Sorcerer:{hd:6,prim:["CHA"],saves:["CON","CHA"],role:"Born spellcaster",blurb:"Magic runs in your blood; you shape raw power by instinct.",
+  skillN:2,skills:["Arcana","Deception","Insight","Intimidation","Persuasion","Religion"],armor:"None",weap:"Simple weapons",
+  feats:["Spellcasting (Charisma)","Innate Sorcery: bonus action, 1 minute of stronger spells (2/long rest)"],
+  means:"Powerful but fragile; stay at the back. Charisma first, then Constitution.",
+  gear:{weap:["Spear","Dagger"],text:"Spear, 2 daggers, arcane focus (crystal), dungeoneer's pack, 28 gp"},ac:"none",
+  cast:{ab:"CHA",cantrips:4,prep:2,list:"Sorcerer"}},
+ Wizard:{hd:6,prim:["INT"],saves:["INT","WIS"],role:"Scholar of magic",blurb:"A student of arcane secrets with the widest choice of spells.",
+  skillN:2,skills:["Arcana","History","Insight","Investigation","Medicine","Nature","Religion"],armor:"None",weap:"Simple weapons",
+  feats:["Spellcasting (Intelligence) from a spellbook","Ritual Adept: cast ritual spells from your book without preparing them","Arcane Recovery: regain some spell slots on a short rest"],
+  means:"The biggest spell toolbox, but the fewest hit points. Intelligence first, then Constitution or Dexterity.",
+  gear:{weap:["Dagger","Quarterstaff"],text:"2 daggers, arcane focus (quarterstaff), robe, spellbook, scholar's pack, 5 gp"},ac:"none",
+  cast:{ab:"INT",cantrips:3,prep:4,list:"Wizard",book:6}}
+};
+
+const SPECIES={
+ Aasimar:{speed:30,size:"Medium or Small",dark:60,traits:["Celestial Resistance: resistance to necrotic and radiant damage","Healing Hands (1/long rest): touch to heal dice equal to your proficiency bonus (d4s)","Light Bearer: you know the Light cantrip","Celestial Revelation (from level 3): temporary heavenly transformation"],blurb:"Mortals touched by a heavenly power."},
+ Dragonborn:{speed:30,size:"Medium",dark:60,traits:["Draconic Ancestry: choose a dragon type (sets your damage type)","Breath Weapon: 1d10 in a 15-ft cone or 30-ft line, Dex save (uses = proficiency bonus per long rest)","Damage Resistance to your ancestry's damage type","Draconic Flight (from level 5)"],blurb:"Proud dragon-folk who breathe elemental energy.",
+  choice:{title:"Draconic Ancestry",opts:{Black:"Acid",Blue:"Lightning",Brass:"Fire",Bronze:"Lightning",Copper:"Acid",Gold:"Fire",Green:"Poison",Red:"Fire",Silver:"Cold",White:"Cold"}}},
+ Dwarf:{speed:30,size:"Medium",dark:120,traits:["Dwarven Resilience: resistance to poison; Advantage on saves against being poisoned","Dwarven Toughness: +1 hit point per level","Stonecunning: bonus action, tremorsense 60 ft on stone for 10 minutes (uses = proficiency bonus)"],blurb:"Tough, stubborn folk of mountain and stone.",hpBonus:1},
+ Elf:{speed:30,size:"Medium",dark:60,traits:["Fey Ancestry: Advantage on saves against being charmed","Keen Senses: proficiency in Insight, Perception or Survival","Trance: a 4-hour meditation counts as a long rest"],blurb:"Graceful, long-lived folk of fey descent.",keen:true,
+  choice:{title:"Elven Lineage",opts:{Drow:"Darkvision 120 ft; Dancing Lights cantrip",High:"Prestidigitation cantrip (swappable after a long rest)",Wood:"Speed 35 ft; Druidcraft cantrip"}}},
+ Gnome:{speed:30,size:"Small",dark:60,traits:["Gnomish Cunning: Advantage on Intelligence, Wisdom and Charisma saves"],blurb:"Small, clever and endlessly curious.",
+  choice:{title:"Gnomish Lineage",opts:{Forest:"Minor Illusion cantrip; Speak with Animals (uses = proficiency bonus)",Rock:"Mending and Prestidigitation cantrips; build tiny clockwork devices"}}},
+ Goliath:{speed:35,size:"Medium",dark:0,traits:["Giant Ancestry: a supernatural boon (chosen below), uses = proficiency bonus per long rest","Powerful Build: Advantage to end being grappled; count as one size larger for carrying","Large Form (from level 5)"],blurb:"Towering descendants of giants.",
+  choice:{title:"Giant Ancestry",opts:{"Cloud's Jaunt":"Bonus action: teleport 30 ft","Fire's Burn":"When you hit, deal +1d10 fire","Frost's Chill":"When you hit, +1d6 cold and slow the target by 10 ft","Hill's Tumble":"When you hit a Large or smaller creature, knock it prone","Stone's Endurance":"Reaction: reduce damage by 1d12 + Con modifier","Storm's Thunder":"Reaction: deal 1d8 thunder to a creature that damages you within 60 ft"}}},
+ Halfling:{speed:30,size:"Small",dark:0,traits:["Brave: Advantage on saves against being frightened","Halfling Nimbleness: move through the space of larger creatures","Luck: reroll a 1 on any d20 test","Naturally Stealthy: hide behind creatures larger than you"],blurb:"Small, cheerful and remarkably lucky."},
+ Human:{speed:30,size:"Medium or Small",dark:0,traits:["Resourceful: gain Heroic Inspiration after every long rest (reroll any die)","Skillful: proficiency in one extra skill","Versatile: one extra Origin feat"],blurb:"Adaptable and ambitious; found everywhere.",skillful:true,versatile:true},
+ Orc:{speed:30,size:"Medium",dark:120,traits:["Adrenaline Rush: Dash as a bonus action and gain temporary HP equal to proficiency bonus (uses = proficiency bonus)","Relentless Endurance (1/long rest): drop to 1 HP instead of 0"],blurb:"Hardy, driven people who refuse to fall."}
+};
+
+const BACKGROUNDS={
+ Acolyte:{ab:["INT","WIS","CHA"],feat:"Magic Initiate",mi:"Cleric",skills:["Insight","Religion"],tool:"Calligrapher's supplies",blurb:"You served in a temple."},
+ Artisan:{ab:["STR","DEX","INT"],feat:"Crafter",skills:["Investigation","Persuasion"],tool:"One artisan's tool",blurb:"You learned a craft in a workshop."},
+ Charlatan:{ab:["DEX","CON","CHA"],feat:"Skilled",skills:["Deception","Sleight of Hand"],tool:"Forgery kit",blurb:"You lived by lies and false identities."},
+ Criminal:{ab:["DEX","CON","INT"],feat:"Alert",skills:["Sleight of Hand","Stealth"],tool:"Thieves' tools",blurb:"You lived outside the law."},
+ Entertainer:{ab:["STR","DEX","CHA"],feat:"Musician",skills:["Acrobatics","Performance"],tool:"One musical instrument",blurb:"You performed for crowds."},
+ Farmer:{ab:["STR","CON","WIS"],feat:"Tough",skills:["Animal Handling","Nature"],tool:"Carpenter's tools",blurb:"You grew up working the land."},
+ Guard:{ab:["STR","INT","WIS"],feat:"Alert",skills:["Athletics","Perception"],tool:"One gaming set",blurb:"You kept watch on a wall or gate."},
+ Guide:{ab:["DEX","CON","WIS"],feat:"Magic Initiate",mi:"Druid",skills:["Stealth","Survival"],tool:"Cartographer's tools",blurb:"You led travellers through the wild."},
+ Hermit:{ab:["CON","WIS","CHA"],feat:"Healer",skills:["Medicine","Religion"],tool:"Herbalism kit",blurb:"You lived apart, in quiet study."},
+ Merchant:{ab:["CON","INT","CHA"],feat:"Lucky",skills:["Animal Handling","Persuasion"],tool:"Navigator's tools",blurb:"You bought and sold on the road."},
+ Noble:{ab:["STR","INT","CHA"],feat:"Skilled",skills:["History","Persuasion"],tool:"One gaming set",blurb:"You were raised among wealth and duty."},
+ Sage:{ab:["CON","INT","WIS"],feat:"Magic Initiate",mi:"Wizard",skills:["Arcana","History"],tool:"Calligrapher's supplies",blurb:"You studied in libraries and halls of learning."},
+ Sailor:{ab:["STR","DEX","WIS"],feat:"Tavern Brawler",skills:["Acrobatics","Perception"],tool:"Navigator's tools",blurb:"You worked the decks of ships."},
+ Scribe:{ab:["DEX","INT","WIS"],feat:"Skilled",skills:["Investigation","Perception"],tool:"Calligrapher's supplies",blurb:"You copied texts and kept records."},
+ Soldier:{ab:["STR","DEX","CON"],feat:"Savage Attacker",skills:["Athletics","Intimidation"],tool:"One gaming set",blurb:"You trained and served in an army."},
+ Wayfarer:{ab:["DEX","WIS","CHA"],feat:"Lucky",skills:["Insight","Stealth"],tool:"Thieves' tools",blurb:"You grew up poor on the streets."}
+};
+const FEATS={
+ Alert:"Add your proficiency bonus to initiative; you can swap initiative with a willing ally.",
+ Crafter:"Proficiency with 3 artisan's tools; 20% discount on nonmagical items; craft faster.",
+ Healer:"Use a healer's kit to heal (1 Hit Die + proficiency bonus); reroll 1s on healing dice.",
+ Lucky:"Luck points equal to your proficiency bonus per long rest: give yourself Advantage or an enemy Disadvantage.",
+ "Magic Initiate":"Learn 2 cantrips and one 1st-level spell (castable free once per long rest) from one class list.",
+ Musician:"Proficiency with 3 instruments; after a rest, give Heroic Inspiration to allies who hear you play.",
+ "Savage Attacker":"Once per turn, roll weapon damage twice and use either roll.",
+ Skilled:"Gain proficiency in any combination of 3 skills or tools.",
+ "Tavern Brawler":"Unarmed strikes deal 1d4 + Str; reroll 1s on unarmed damage; shove after hitting.",
+ Tough:"+2 hit points per level."
+};
+const LANGS=["Common Sign Language","Draconic","Dwarvish","Elvish","Giant","Gnomish","Goblin","Halfling","Orc"];
+
+/* Spells: [name, level, lists, short note] */
+const SPELLS=[
+ ["Acid Splash",0,"Sorcerer Wizard","Hurl acid at one or two adjacent creatures (1d6 acid, Dex save)."],
+ ["Blade Ward",0,"Bard Sorcerer Wizard","Attackers subtract 1d4 from rolls against you."],
+ ["Dancing Lights",0,"Bard Sorcerer Wizard","Create up to four floating lights."],
+ ["Druidcraft",0,"Druid","Small nature tricks: predict weather, bloom a flower."],
+ ["Fire Bolt",0,"Sorcerer Wizard","Ranged spell attack, 1d10 fire, 120 ft."],
+ ["Friends",0,"Bard Sorcerer Wizard","Advantage on charming one creature, briefly."],
+ ["Guidance",0,"Cleric Druid","Ally adds 1d4 to one skill check."],
+ ["Light",0,"Bard Cleric Sorcerer Wizard","Make an object glow like a torch."],
+ ["Mage Hand",0,"Bard Sorcerer Wizard","A spectral hand moves small objects."],
+ ["Mending",0,"Bard Cleric Druid Sorcerer Wizard","Repair a small break or tear."],
+ ["Message",0,"Bard Druid Sorcerer Wizard","Whisper to someone up to 120 ft away."],
+ ["Minor Illusion",0,"Bard Sorcerer Wizard","Create a small illusory sound or image."],
+ ["Poison Spray",0,"Druid Sorcerer Wizard","Ranged spell attack, 1d12 poison, 30 ft."],
+ ["Prestidigitation",0,"Bard Sorcerer Wizard","Minor magical tricks: clean, warm, flavor, spark."],
+ ["Produce Flame",0,"Druid","A flame in your hand for light; hurl it for 1d8 fire."],
+ ["Ray of Frost",0,"Sorcerer Wizard","Ranged spell attack, 1d8 cold, slows target 10 ft."],
+ ["Resistance",0,"Cleric Druid","Ally reduces damage of one type by 1d4."],
+ ["Sacred Flame",0,"Cleric","Radiant flame, 1d8, Dex save; ignores cover."],
+ ["Shillelagh",0,"Druid","Your club or staff hits harder and uses your spellcasting stat."],
+ ["Shocking Grasp",0,"Sorcerer Wizard","Melee spell attack, 1d8 lightning; target can't take reactions."],
+ ["Sorcerous Burst",0,"Sorcerer","Ranged spell attack, 1d8 of a chosen element; can explode for more."],
+ ["Spare the Dying",0,"Cleric Druid","Stabilize a dying creature from 15 ft."],
+ ["Starry Wisp",0,"Bard Druid","Ranged spell attack, 1d8 radiant; target can't be invisible."],
+ ["Thaumaturgy",0,"Cleric","Minor wonders: booming voice, tremors, flickering flames."],
+ ["Thorn Whip",0,"Druid","Melee spell attack, 1d6 piercing; pull target 10 ft."],
+ ["Thunderclap",0,"Bard Druid Sorcerer Wizard","1d6 thunder to everything adjacent, Con save."],
+ ["True Strike",0,"Bard Sorcerer Wizard","Make a weapon attack using your spellcasting stat."],
+ ["Vicious Mockery",0,"Bard","Insult: 1d6 psychic and Disadvantage on its next attack, Wis save."],
+ ["Word of Radiance",0,"Cleric","Radiant burst: 1d6 to chosen enemies next to you, Con save."],
+ ["Alarm",1,"Ranger Wizard","Warded area alerts you when entered (ritual)."],
+ ["Animal Friendship",1,"Bard Druid Ranger","Charm a beast, Wis save."],
+ ["Bless",1,"Cleric Paladin","Up to 3 allies add 1d4 to attacks and saves (concentration)."],
+ ["Burning Hands",1,"Sorcerer Wizard","15-ft cone of fire, 3d6, Dex save."],
+ ["Charm Person",1,"Bard Druid Sorcerer Wizard","A humanoid regards you as a friend, Wis save."],
+ ["Chromatic Orb",1,"Sorcerer Wizard","Ranged spell attack, 3d8 of a chosen element."],
+ ["Color Spray",1,"Bard Sorcerer Wizard","Blind creatures in a cone, Con save."],
+ ["Command",1,"Bard Cleric Paladin","One-word order a creature must obey, Wis save."],
+ ["Comprehend Languages",1,"Bard Sorcerer Wizard","Understand any spoken or written language."],
+ ["Cure Wounds",1,"Bard Cleric Druid Paladin Ranger","Touch: heal 2d8 + spellcasting modifier."],
+ ["Detect Magic",1,"Bard Cleric Druid Paladin Ranger Sorcerer Wizard","Sense magic within 30 ft (ritual)."],
+ ["Disguise Self",1,"Bard Sorcerer Wizard","Change your appearance for 1 hour."],
+ ["Dissonant Whispers",1,"Bard","3d6 psychic; target must flee from you, Wis save."],
+ ["Divine Favor",1,"Paladin","Weapon hits deal +1d4 radiant."],
+ ["Ensnaring Strike",1,"Ranger","Your next hit entangles the target in thorny vines."],
+ ["Entangle",1,"Druid Ranger","Vines restrain creatures in a 20-ft square, Str save."],
+ ["Expeditious Retreat",1,"Sorcerer Wizard","Dash as a bonus action each turn (concentration)."],
+ ["Faerie Fire",1,"Bard Druid","Outline creatures in light; attacks against them have Advantage."],
+ ["Feather Fall",1,"Bard Sorcerer Wizard","Reaction: falling creatures drift down safely."],
+ ["Find Familiar",1,"Wizard","Summon a small spirit animal companion (ritual)."],
+ ["Fog Cloud",1,"Druid Ranger Sorcerer Wizard","20-ft sphere of fog blocks sight."],
+ ["Goodberry",1,"Druid Ranger","Ten berries that each heal 1 HP and feed a person."],
+ ["Guiding Bolt",1,"Cleric","Ranged spell attack, 4d6 radiant; next attack on target has Advantage."],
+ ["Hail of Thorns",1,"Ranger","Your next hit bursts in thorns, 1d10 to nearby creatures."],
+ ["Healing Word",1,"Bard Cleric Druid","Bonus action: heal a creature 60 ft away 2d4 + modifier."],
+ ["Heroism",1,"Bard Paladin","Ally is immune to fear and gains temp HP each turn."],
+ ["Hunter's Mark",1,"Ranger","Bonus action: +1d6 damage to a marked target (concentration)."],
+ ["Jump",1,"Druid Ranger Sorcerer Wizard","Triple a creature's jump distance."],
+ ["Longstrider",1,"Bard Druid Ranger Wizard","+10 ft speed for 1 hour."],
+ ["Mage Armor",1,"Sorcerer Wizard","AC becomes 13 + Dex for 8 hours (no armor)."],
+ ["Magic Missile",1,"Sorcerer Wizard","Three darts that never miss, 1d4+1 force each."],
+ ["Protection from Evil and Good",1,"Cleric Paladin Wizard","Protect an ally from certain creature types."],
+ ["Sanctuary",1,"Cleric","Enemies must make a Wis save to attack the warded creature."],
+ ["Searing Smite",1,"Paladin","Your next hit sets the target ablaze."],
+ ["Shield",1,"Sorcerer Wizard","Reaction: +5 AC until your next turn."],
+ ["Shield of Faith",1,"Cleric Paladin","+2 AC to a creature (concentration)."],
+ ["Silent Image",1,"Bard Sorcerer Wizard","Create a visual illusion up to 15 ft across."],
+ ["Sleep",1,"Bard Sorcerer Wizard","Send creatures in an area to sleep, Wis save."],
+ ["Speak with Animals",1,"Bard Druid Ranger","Talk with beasts for 10 minutes (ritual)."],
+ ["Thunderwave",1,"Bard Druid Sorcerer Wizard","15-ft cube of thunder, 2d8, pushes creatures away, Con save."]
+];
+const spellsFor=(list,lvl)=>SPELLS.filter(s=>s[1]===lvl&&s[2].split(" ").includes(list));
+const spellNote=n=>{const s=SPELLS.find(x=>x[0]===n);return s?s[3]:""};
+
+/* ======================= STATE ======================= */
+const S={name:"",player:"",cls:null,order:null,style:null,gearOpt:null,bg:null,species:null,spChoice:null,
+ abMethod:"point",base:{STR:8,DEX:8,CON:8,INT:8,WIS:8,CHA:8},arrayAssign:{},rolls:[],rollAssign:{},
+ bonusMode:"21",bonus:{},clsSkills:[],extraSkills:[],keenSkill:null,expertise:[],humanFeat:null,humanMiList:"Cleric",
+ langs:[],cantrips:[],prepared:[],mi:{},alignment:"",traits:"",ideals:"",bonds:"",flaws:"",appearance:"",backstory:"",
+ age:"",height:"",weight:"",eyes:"",hair:"",skin:""};
+
+const mod=s=>Math.floor((s-10)/2);
+const sg=n=>(n>=0?"+":"")+n;
+const PB=2;
+const POINT_COST={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
+const ARRAY=[15,14,13,12,10,8];
+
+function baseScores(){
+ if(S.abMethod==="point") return {...S.base};
+ const src=S.abMethod==="array"?S.arrayAssign:S.rollAssign;
+ const vals=S.abMethod==="array"?ARRAY:S.rolls;
+ const o={};ABIL.forEach(a=>{const i=src[a];o[a]=(i===undefined||i===null||i==="")?null:vals[+i]});return o;
+}
+function finalScores(){const b=baseScores();const o={};ABIL.forEach(a=>o[a]=(b[a]||0)+(S.bonus[a]||0));return o}
+function feats(){
+ const f=[];if(S.bg)f.push({name:BACKGROUNDS[S.bg].feat,src:S.bg+" background",mi:BACKGROUNDS[S.bg].mi});
+ if(S.species==="Human"&&S.humanFeat)f.push({name:S.humanFeat,src:"Human (Versatile)",mi:S.humanFeat==="Magic Initiate"?S.humanMiList:undefined});
+ return f;
+}
+const hasFeat=n=>feats().some(f=>f.name===n);
+function skilledCount(){return feats().filter(f=>f.name==="Skilled").length*3}
+function allSkills(){
+ const s=new Set();if(S.bg)BACKGROUNDS[S.bg].skills.forEach(x=>s.add(x));
+ S.clsSkills.forEach(x=>s.add(x));S.extraSkills.forEach(x=>s.add(x));if(S.keenSkill)s.add(S.keenSkill);return s;
+}
+function classGear(){const c=CLASSES[S.cls];if(!c)return null;if(c.gearOpts){return c.gearOpts[S.gearOpt]||null}return {...c.gear,ac:c.ac}}
+function calcAC(){
+ const c=CLASSES[S.cls];const f=finalScores();const d=mod(f.DEX);const g=classGear();if(!g)return 10;
+ let ac=10+d,armored=true;
+ switch(g.ac){
+  case"barb":ac=10+d+mod(f.CON);armored=false;break;
+  case"monk":ac=10+d+mod(f.WIS);armored=false;break;
+  case"leather":ac=11+d;break;case"leather_shield":ac=11+d+2;break;
+  case"studded":ac=12+d;break;case"chainshirt_shield":ac=13+Math.min(d,2)+2;break;
+  case"chainmail":ac=16;break;case"chainmail_shield":ac=18;break;
+  default:ac=10+d;armored=false;
+ }
+ if(S.cls==="Fighter"&&S.style==="Defense"&&armored)ac+=1;
+ return ac;
+}
+function maxHP(){const c=CLASSES[S.cls];const f=finalScores();let hp=c.hd+mod(f.CON);if(S.species&&SPECIES[S.species].hpBonus)hp+=1;if(hasFeat("Tough"))hp+=2;return Math.max(1,hp)}
+function speed(){if(S.species==="Elf"&&S.spChoice==="Wood")return 35;return S.species?SPECIES[S.species].speed:30}
+function darkvision(){if(!S.species)return 0;if(S.species==="Elf"&&S.spChoice==="Drow")return 120;return SPECIES[S.species].dark}
+function castInfo(){
+ const c=CLASSES[S.cls];if(!c||!c.cast)return null;const ci={...c.cast};
+ if((S.cls==="Cleric"&&S.order==="Thaumaturge")||(S.cls==="Druid"&&S.order==="Magician"))ci.cantrips+=1;return ci;
+}
+function attacks(){
+ const g=classGear();if(!g)return[];const f=finalScores();const c=CLASSES[S.cls];
+ return g.weap.map(w=>{const W=WEAPONS[w];let m;
+  if(W.ab==="FIN"||c.monk)m=Math.max(mod(f.STR),mod(f.DEX));else m=mod(f[W.ab]);
+  let hit=PB+m;if(S.cls==="Fighter"&&S.style==="Archery"&&W.ab==="DEX")hit+=2;
+  let dmg=W.d.replace(/^(\S+)/,`$1${m?sg(m):""}`);
+  if(S.cls==="Fighter"&&S.style==="Dueling"&&!["Greatsword","Greataxe","Longbow","Shortbow"].includes(w)&&W.ab!=="DEX")dmg+=" (+2 Dueling)";
+  return {name:w,hit:sg(hit),dmg,note:W.note||""}});
+}
+
+/* ======================= STEPS ======================= */
+const STEPS=[
+ {id:"start",t:"Start"},{id:"class",t:"Class"},{id:"classopt",t:"Class options"},{id:"bg",t:"Background"},
+ {id:"species",t:"Species"},{id:"abil",t:"Ability scores"},{id:"bonus",t:"Bonuses"},{id:"skills",t:"Skills"},
+ {id:"lang",t:"Languages"},{id:"spells",t:"Spells"},{id:"details",t:"Personality"},{id:"review",t:"Sheet"}];
+let step=0;
+const M=document.getElementById("main");const E=document.getElementById("err");
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function setErr(m){E.textContent=m||""}
+
+function renderProgress(){
+ document.getElementById("progress").innerHTML=STEPS.map((s,i)=>`<span class="${i<step?'done':i===step?'cur':''}">${i+1}. ${s.t}</span>`).join("");
+}
+function render(){
+ setErr("");renderProgress();const id=STEPS[step].id;M.innerHTML="";R[id]();
+ document.getElementById("backBtn").disabled=step===0;
+ document.getElementById("nextBtn").style.display=id==="review"?"none":"";
+ window.scrollTo(0,0);
+}
+const R={};const V={};
+
+R.start=()=>{M.innerHTML=`<h2>Welcome, adventurer</h2>
+<p class="lead">This builder walks you through making a level 1 character, one decision at a time. At the end you'll get a finished character sheet you can print or save as a PDF, with space left to write on.</p>
+<div class="why"><b>How it works:</b> pick a <b>class</b> (what you do), a <b>background</b> (where you came from), a <b>species</b> (what you are), then set your <b>ability scores</b>, <b>skills</b> and <b>spells</b>. Each step explains what your choice will mean at the table.</div>
+<div class="row"><label>Character name<br><input type="text" id="nm" value="${esc(S.name)}" placeholder="e.g. Torvald Ironside"></label>
+<label>Player name<br><input type="text" id="pl" value="${esc(S.player)}" placeholder="Your name"></label></div>
+<p class="small">You can leave the character name blank for now and fill it in later.</p>`;
+ nm.oninput=e=>S.name=e.target.value;pl.oninput=e=>S.player=e.target.value;};
+V.start=()=>true;
+
+function optGrid(items,selKey,onPick){
+ return `<div class="grid">${items.map(it=>`<div class="opt ${it.key===selKey?'sel':''}" data-k="${esc(it.key)}"><div class="tag">${esc(it.tag||"")}</div><h3>${esc(it.key)}</h3><p>${esc(it.blurb)}</p></div>`).join("")}</div>`;
+}
+function bindGrid(fn){M.querySelectorAll(".opt").forEach(el=>el.onclick=()=>fn(el.dataset.k))}
+
+R.class=()=>{
+ const items=Object.entries(CLASSES).map(([k,c])=>({key:k,tag:`${c.role} · d${c.hd} HP`,blurb:c.blurb}));
+ M.innerHTML=`<h2>Choose your class</h2><p class="lead">Your class is your job in the party: how you fight, what you're good at and whether you use magic.</p>
+ <div class="why">Your class sets your <b>hit points</b>, which <b>armor and weapons</b> you can use, your <b>saving throws</b>, and your special abilities. It's the biggest decision you'll make.</div>
+ ${optGrid(items,S.cls)}<div id="det"></div>`;
+ bindGrid(k=>{if(S.cls!==k){S.cls=k;S.order=null;S.style=null;S.gearOpt=null;S.clsSkills=[];S.expertise=[];S.cantrips=[];S.prepared=[]}render()});
+ if(S.cls){const c=CLASSES[S.cls];det.innerHTML=`<div class="detail"><h3>${S.cls}</h3>
+ <p><b>What this means for you:</b> ${c.means}</p><ul>
+ <li><b>Hit points:</b> d${c.hd} per level (level 1: ${c.hd} + your Constitution modifier)</li>
+ <li><b>Key abilities:</b> ${c.prim.map(a=>ABIL_NAME[a]).join(" & ")}</li>
+ <li><b>Saving throws:</b> ${c.saves.map(a=>ABIL_NAME[a]).join(", ")}</li>
+ <li><b>Armor:</b> ${c.armor} · <b>Weapons:</b> ${c.weap}${c.tools?` · <b>Tools:</b> ${c.tools}`:""}</li>
+ <li><b>Level 1 features:</b><ul>${c.feats.map(f=>`<li>${f}</li>`).join("")}</ul></li></ul></div>`}
+};
+V.class=()=>S.cls?true:"Pick a class to continue.";
+
+R.classopt=()=>{
+ const c=CLASSES[S.cls];let h=`<h2>${S.cls} options</h2><p class="lead">A few choices that come with your class.</p>`;let any=false;
+ if(c.order){any=true;h+=`<h3>${c.order.title}</h3><div class="why">This shapes what kind of ${S.cls.toLowerCase()} you are: more of a fighter, or more of a spellcaster.</div>`+optGrid(Object.entries(c.order.opts).map(([k,v])=>({key:k,blurb:v})),S.order)}
+ if(c.style){any=true;h+=`<h3>Fighting Style</h3><div class="why">A fighting technique you've mastered. Pick one that matches your weapons.</div><div class="grid" id="sty">${Object.entries(c.style).map(([k,v])=>`<div class="opt ${S.style===k?'sel':''}" data-s="${esc(k)}"><h3>${k}</h3><p>${v}</p></div>`).join("")}</div>`}
+ if(c.gearOpts){any=true;h+=`<h3>Starting equipment</h3><div class="why">Heavy armor and a big weapon (use Strength), or light armor and a bow (use Dexterity).</div><div class="grid" id="gr">${Object.entries(c.gearOpts).map(([k,v])=>`<div class="opt ${S.gearOpt===k?'sel':''}" data-g="${esc(k)}"><h3>${k}</h3><p>${v.text}</p></div>`).join("")}</div>`}
+ if(!any){const g=classGear();h+=`<div class="detail"><h3>Nothing extra to choose</h3><p>Your ${S.cls} starting equipment:</p><p>${g.text}</p></div>`}
+ else if(!c.gearOpts){h+=`<div class="detail"><h3>Starting equipment</h3><p>${classGear().text}</p></div>`}
+ M.innerHTML=h;
+ M.querySelectorAll(".opt[data-k]").forEach(el=>el.onclick=()=>{S.order=el.dataset.k;S.cantrips=[];render()});
+ M.querySelectorAll(".opt[data-s]").forEach(el=>el.onclick=()=>{S.style=el.dataset.s;render()});
+ M.querySelectorAll(".opt[data-g]").forEach(el=>el.onclick=()=>{S.gearOpt=el.dataset.g;render()});
+};
+V.classopt=()=>{const c=CLASSES[S.cls];if(c.order&&!S.order)return`Choose your ${c.order.title}.`;if(c.style&&!S.style)return"Choose a Fighting Style.";if(c.gearOpts&&!S.gearOpt)return"Choose your starting equipment.";return true};
+
+R.bg=()=>{
+ const items=Object.entries(BACKGROUNDS).map(([k,b])=>({key:k,tag:`${b.feat}`,blurb:b.blurb}));
+ M.innerHTML=`<h2>Choose your background</h2><p class="lead">Who were you before you became an adventurer?</p>
+ <div class="why">Your background gives you <b>two skills</b>, a <b>tool</b>, an <b>Origin feat</b> (a small special talent), and decides <b>which three ability scores</b> you can raise in a later step. Pick one that fits your story and boosts your class's key abilities.</div>
+ ${optGrid(items,S.bg)}<div id="det"></div>`;
+ bindGrid(k=>{if(S.bg!==k){S.bg=k;S.bonus={};S.mi={}}render()});
+ if(S.bg){const b=BACKGROUNDS[S.bg];const good=CLASSES[S.cls].prim.filter(a=>b.ab.includes(a));
+  det.innerHTML=`<div class="detail"><h3>${S.bg}</h3><ul>
+  <li><b>Can raise:</b> ${b.ab.map(a=>ABIL_NAME[a]).join(", ")} ${good.length?`<span class="pill">good for a ${S.cls}: ${good.map(a=>ABIL_NAME[a]).join(", ")}</span>`:`<span class="pill">doesn't raise your ${S.cls}'s key ability</span>`}</li>
+  <li><b>Skills:</b> ${b.skills.join(", ")}</li><li><b>Tool:</b> ${b.tool}</li>
+  <li><b>Origin feat: ${b.feat}${b.mi?` (${b.mi})`:""}.</b> ${FEATS[b.feat]}</li>
+  <li><b>Equipment:</b> the background's gear package or 50 gp (ask your DM).</li></ul></div>`}
+};
+V.bg=()=>S.bg?true:"Pick a background.";
+
+R.species=()=>{
+ const items=Object.entries(SPECIES).map(([k,s])=>({key:k,tag:`${s.size} · speed ${s.speed}`,blurb:s.blurb}));
+ let h=`<h2>Choose your species</h2><p class="lead">What kind of person are you?</p>
+ <div class="why">Species gives you natural traits: your <b>size</b>, <b>speed</b>, whether you see in the dark, and special abilities. It doesn't change your ability scores in these rules, so pick what you like.</div>${optGrid(items,S.species)}<div id="det"></div>`;
+ M.innerHTML=h;bindGrid(k=>{if(S.species!==k){S.species=k;S.spChoice=null;S.keenSkill=null;S.humanFeat=null;S.extraSkills=[]}render()});
+ if(S.species){const s=SPECIES[S.species];let d=`<div class="detail"><h3>${S.species}</h3><ul>
+  <li><b>Size:</b> ${s.size} · <b>Speed:</b> ${s.speed} ft · <b>Darkvision:</b> ${s.dark?s.dark+" ft":"none"}</li>
+  ${s.traits.map(t=>`<li>${t}</li>`).join("")}</ul>`;
+  if(s.choice){d+=`<h3 style="margin-top:12px">${s.choice.title}</h3><div class="grid">${Object.entries(s.choice.opts).map(([k,v])=>`<div class="opt ${S.spChoice===k?'sel':''}" data-c="${esc(k)}"><h3>${k}</h3><p>${v}</p></div>`).join("")}</div>`}
+  if(s.keen){d+=`<h3 style="margin-top:12px">Keen Senses skill</h3><div class="row">${["Insight","Perception","Survival"].map(k=>`<label><input type="radio" name="keen" value="${k}" ${S.keenSkill===k?'checked':''}> ${k}</label>`).join("")}</div>`}
+  if(s.versatile){d+=`<h3 style="margin-top:12px">Versatile: extra Origin feat</h3><div class="why">Humans get a second Origin feat. Pick one (it can't be the same as your background's, unless it's Magic Initiate from a different class list).</div>
+   <div class="grid">${Object.entries(FEATS).map(([k,v])=>`<div class="opt ${S.humanFeat===k?'sel':''}" data-f="${esc(k)}"><h3>${k}</h3><p>${v}</p></div>`).join("")}</div>
+   ${S.humanFeat==="Magic Initiate"?`<div class="row"><label>Magic Initiate list: <select id="mil">${["Cleric","Druid","Wizard"].map(l=>`<option ${S.humanMiList===l?'selected':''}>${l}</option>`).join("")}</select></label></div>`:""}`}
+  d+=`</div>`;det.innerHTML=d;
+  det.querySelectorAll(".opt[data-c]").forEach(el=>el.onclick=()=>{S.spChoice=el.dataset.c;render()});
+  det.querySelectorAll(".opt[data-f]").forEach(el=>el.onclick=()=>{S.humanFeat=el.dataset.f;S.mi={};S.extraSkills=[];render()});
+  det.querySelectorAll("input[name=keen]").forEach(el=>el.onchange=()=>{S.keenSkill=el.value});
+  const mil=document.getElementById("mil");if(mil)mil.onchange=()=>{S.humanMiList=mil.value;S.mi={}};
+ }
+};
+V.species=()=>{if(!S.species)return"Pick a species.";const s=SPECIES[S.species];if(s.choice&&!S.spChoice)return`Choose your ${s.choice.title}.`;if(s.keen&&!S.keenSkill)return"Choose a Keen Senses skill.";
+ if(s.versatile){if(!S.humanFeat)return"Choose your extra Origin feat.";const b=BACKGROUNDS[S.bg];
+  if(S.humanFeat===b.feat&&!(b.feat==="Magic Initiate"&&S.humanMiList!==b.mi))return"Pick a different feat from your background's (or Magic Initiate with a different list).";}return true};
+
+R.abil=()=>{
+ const c=CLASSES[S.cls];
+ let h=`<h2>Ability scores</h2><p class="lead">Six numbers that describe your body and mind.</p>
+ <div class="why">Each score gives a <b>modifier</b> you add to dice rolls: 10–11 is +0, 12–13 is +1, 14–15 is +2, 16–17 is +3. For a ${S.cls}, put your highest scores in <b>${c.prim.map(a=>ABIL_NAME[a]).join(" and ")}</b>, and keep <b>Constitution</b> decent for hit points.</div>
+ <div class="row"><b>Method:</b>
+ <label><input type="radio" name="m" value="point" ${S.abMethod==="point"?"checked":""}> Point buy (27 points)</label>
+ <label><input type="radio" name="m" value="array" ${S.abMethod==="array"?"checked":""}> Standard array</label>
+ <label><input type="radio" name="m" value="roll" ${S.abMethod==="roll"?"checked":""}> Roll 4d6 (drop lowest)</label></div>
+ <p class="small">Your DM decides which method the table uses.</p>`;
+ if(S.abMethod==="point"){
+  const spent=ABIL.reduce((t,a)=>t+POINT_COST[S.base[a]],0);
+  h+=`<p class="counter ${spent===27?'ok':''}">Points spent: ${spent} / 27</p><table class="ab"><tr><th>Ability</th><th>Score</th><th></th><th>Cost</th><th>Modifier</th><th>What it does</th></tr>
+  ${ABIL.map(a=>`<tr><td class="l"><b>${ABIL_NAME[a]}</b>${c.prim.includes(a)?' <span class="pill">key</span>':''}</td><td>${S.base[a]}</td>
+  <td><button class="ghost" data-a="${a}" data-d="-1" ${S.base[a]<=8?'disabled':''}>−</button> <button class="ghost" data-a="${a}" data-d="1" ${S.base[a]>=15?'disabled':''}>+</button></td>
+  <td>${POINT_COST[S.base[a]]}</td><td>${sg(mod(S.base[a]))}</td><td class="l small">${ABIL_WHAT[a]}</td></tr>`).join("")}</table>
+  <p class="small">Costs: 8 = 0, 9 = 1, 10 = 2, 11 = 3, 12 = 4, 13 = 5, 14 = 7, 15 = 9. Scores range from 8 to 15 before bonuses.</p>`;
+ } else {
+  const vals=S.abMethod==="array"?ARRAY:S.rolls;const asg=S.abMethod==="array"?S.arrayAssign:S.rollAssign;
+  if(S.abMethod==="roll")h+=`<div class="row"><button id="roll">${S.rolls.length?"Roll again":"Roll six scores"}</button><span class="small">${S.rolls.length?"Rolled: "+S.rolls.join(", "):""}</span></div>`;
+  if(vals.length){const used=Object.values(asg).filter(v=>v!==""&&v!=null).map(Number);
+   h+=`<p class="small">Assign each number to one ability.</p><table class="ab"><tr><th>Ability</th><th>Score</th><th>Modifier</th><th>What it does</th></tr>
+   ${ABIL.map(a=>{const cur=asg[a];return`<tr><td class="l"><b>${ABIL_NAME[a]}</b>${c.prim.includes(a)?' <span class="pill">key</span>':''}</td>
+   <td><select data-a="${a}"><option value="">-</option>${vals.map((v,i)=>`<option value="${i}" ${String(cur)===String(i)?'selected':''} ${used.includes(i)&&String(cur)!==String(i)?'disabled':''}>${v}</option>`).join("")}</select></td>
+   <td>${cur!==undefined&&cur!==""&&cur!=null?sg(mod(vals[+cur])):""}</td><td class="l small">${ABIL_WHAT[a]}</td></tr>`}).join("")}</table>`;}
+ }
+ M.innerHTML=h;
+ M.querySelectorAll("input[name=m]").forEach(el=>el.onchange=()=>{S.abMethod=el.value;render()});
+ M.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a,d=+b.dataset.d;const nv=S.base[a]+d;
+  const spent=ABIL.reduce((t,x)=>t+POINT_COST[x===a?nv:S.base[x]],0);if(nv<8||nv>15)return;if(spent>27){setErr("Not enough points left.");return}S.base[a]=nv;render()});
+ M.querySelectorAll("select[data-a]").forEach(s=>s.onchange=()=>{const asg=S.abMethod==="array"?S.arrayAssign:S.rollAssign;asg[s.dataset.a]=s.value;render()});
+ const rb=document.getElementById("roll");if(rb)rb.onclick=()=>{S.rolls=[];for(let i=0;i<6;i++){const d=[1,2,3,4].map(()=>1+Math.floor(Math.random()*6)).sort((x,y)=>x-y);S.rolls.push(d[1]+d[2]+d[3])}S.rolls.sort((x,y)=>y-x);S.rollAssign={};render()};
+};
+V.abil=()=>{if(S.abMethod==="point"){const spent=ABIL.reduce((t,a)=>t+POINT_COST[S.base[a]],0);return spent===27?true:`Spend exactly 27 points (you've spent ${spent}).`}
+ if(S.abMethod==="roll"&&!S.rolls.length)return"Roll your scores first.";const b=baseScores();return ABIL.every(a=>b[a]!=null)?true:"Assign a number to every ability."};
+
+R.bonus=()=>{
+ const b=BACKGROUNDS[S.bg];const base=baseScores();
+ let h=`<h2>Background bonuses</h2><p class="lead">Your ${S.bg} background lets you raise ${b.ab.map(a=>ABIL_NAME[a]).join(", ")}.</p>
+ <div class="why">Choose either <b>+2 to one and +1 to another</b>, or <b>+1 to all three</b>. Raising an odd score to an even number (13 → 14, 15 → 16) increases its modifier. No score can go above 20.</div>
+ <div class="row"><label><input type="radio" name="bm" value="21" ${S.bonusMode==="21"?"checked":""}> +2 and +1</label><label><input type="radio" name="bm" value="111" ${S.bonusMode==="111"?"checked":""}> +1 / +1 / +1</label></div>`;
+ if(S.bonusMode==="21"){h+=`<table class="ab"><tr><th>Ability</th><th>Base</th><th>+2</th><th>+1</th><th>Final</th><th>Modifier</th></tr>
+  ${b.ab.map(a=>`<tr><td class="l">${ABIL_NAME[a]}</td><td>${base[a]}</td><td><input type="radio" name="p2" value="${a}" ${S.bonus[a]===2?'checked':''}></td><td><input type="radio" name="p1" value="${a}" ${S.bonus[a]===1?'checked':''}></td><td>${base[a]+(S.bonus[a]||0)}</td><td>${sg(mod(base[a]+(S.bonus[a]||0)))}</td></tr>`).join("")}</table>`}
+ else{h+=`<table class="ab"><tr><th>Ability</th><th>Base</th><th>Final</th><th>Modifier</th></tr>${b.ab.map(a=>`<tr><td class="l">${ABIL_NAME[a]}</td><td>${base[a]}</td><td>${base[a]+1}</td><td>${sg(mod(base[a]+1))}</td></tr>`).join("")}</table>`}
+ M.innerHTML=h;
+ M.querySelectorAll("input[name=bm]").forEach(el=>el.onchange=()=>{S.bonusMode=el.value;S.bonus={};if(el.value==="111")b.ab.forEach(a=>S.bonus[a]=1);render()});
+ if(S.bonusMode==="111"&&Object.keys(S.bonus).length!==3){S.bonus={};b.ab.forEach(a=>S.bonus[a]=1)}
+ M.querySelectorAll("input[name=p2]").forEach(el=>el.onchange=()=>{Object.keys(S.bonus).forEach(k=>{if(S.bonus[k]===2)delete S.bonus[k]});if(S.bonus[el.value]===1)delete S.bonus[el.value];S.bonus[el.value]=2;render()});
+ M.querySelectorAll("input[name=p1]").forEach(el=>el.onchange=()=>{Object.keys(S.bonus).forEach(k=>{if(S.bonus[k]===1)delete S.bonus[k]});if(S.bonus[el.value]===2)delete S.bonus[el.value];S.bonus[el.value]=1;render()});
+};
+V.bonus=()=>{const v=Object.values(S.bonus);const ok=S.bonusMode==="111"?v.length===3:(v.filter(x=>x===2).length===1&&v.filter(x=>x===1).length===1);
+ if(!ok)return S.bonusMode==="21"?"Choose one ability for +2 and a different one for +1.":"Bonuses not set.";const f=finalScores();return ABIL.every(a=>f[a]<=20)?true:"No score can go above 20."};
+
+R.skills=()=>{
+ const c=CLASSES[S.cls];const b=BACKGROUNDS[S.bg];const fixed=new Set(b.skills);if(S.keenSkill)fixed.add(S.keenSkill);
+ const extraN=(S.species==="Human"?1:0)+skilledCount();const f=finalScores();
+ let h=`<h2>Skills</h2><p class="lead">What you're trained at. You add your proficiency bonus (+${PB}) to rolls with these skills.</p>
+ <div class="why">You already have <b>${[...fixed].join(", ")}</b> from your background${S.keenSkill?" and species":""}. Now choose <b>${c.skillN}</b> from the ${S.cls} list. Pick skills that use your best ability scores. Numbers shown are your bonus if trained.</div>
+ <p class="counter ${S.clsSkills.length===c.skillN?'ok':''}">Class skills: ${S.clsSkills.length} / ${c.skillN}</p>
+ <div class="checks">${c.skills.map(k=>{const lk=fixed.has(k);const on=lk||S.clsSkills.includes(k);return`<label class="${lk?'locked':''}"><input type="checkbox" data-cs="${esc(k)}" ${on?'checked':''} ${lk?'disabled':''}><span>${k} (${SKILLS[k]}) ${sg(mod(f[SKILLS[k]])+PB)}${lk?'<span class="d">already have it</span>':''}</span></label>`}).join("")}</div>`;
+ if(extraN){h+=`<h3>Extra skills</h3><div class="why">${S.species==="Human"?"Humans are <b>Skillful</b> (+1 skill). ":""}${skilledCount()?`The <b>Skilled</b> feat gives ${skilledCount()} more (you could take tools instead; just note them by hand).`:""} Choose ${extraN} from any skill.</div>
+  <p class="counter ${S.extraSkills.length===extraN?'ok':''}">Extra skills: ${S.extraSkills.length} / ${extraN}</p>
+  <div class="checks">${ALL_SKILLS.map(k=>{const lk=fixed.has(k)||S.clsSkills.includes(k);return`<label class="${lk?'locked':''}"><input type="checkbox" data-xs="${esc(k)}" ${S.extraSkills.includes(k)||lk?'checked':''} ${lk?'disabled':''}><span>${k} (${SKILLS[k]})</span></label>`}).join("")}</div>`}
+ if(c.expertise){const prof=[...allSkills()];h+=`<h3>Expertise</h3><div class="why">Rogues get <b>Expertise</b> in 2 skills they're trained in: double the proficiency bonus (+${PB*2} instead of +${PB}). Pick your signature skills, such as Stealth.</div>
+  <p class="counter ${S.expertise.length===c.expertise?'ok':''}">Expertise: ${S.expertise.length} / ${c.expertise}</p>
+  <div class="checks">${prof.map(k=>`<label><input type="checkbox" data-ex="${esc(k)}" ${S.expertise.includes(k)?'checked':''}><span>${k}</span></label>`).join("")}</div>`}
+ M.innerHTML=h;
+ const tog=(arr,k,max)=>{const i=arr.indexOf(k);if(i>=0)arr.splice(i,1);else{if(arr.length>=max){setErr(`You can only pick ${max}.`);return false}arr.push(k)}return true};
+ M.querySelectorAll("[data-cs]").forEach(el=>el.onchange=()=>{if(!tog(S.clsSkills,el.dataset.cs,c.skillN))el.checked=false;S.extraSkills=S.extraSkills.filter(x=>!S.clsSkills.includes(x));S.expertise=S.expertise.filter(x=>allSkills().has(x));render()});
+ M.querySelectorAll("[data-xs]").forEach(el=>el.onchange=()=>{if(!tog(S.extraSkills,el.dataset.xs,extraN))el.checked=false;S.expertise=S.expertise.filter(x=>allSkills().has(x));render()});
+ M.querySelectorAll("[data-ex]").forEach(el=>el.onchange=()=>{if(!tog(S.expertise,el.dataset.ex,c.expertise))el.checked=false;render()});
+};
+V.skills=()=>{const c=CLASSES[S.cls];if(S.clsSkills.length!==c.skillN)return`Choose ${c.skillN} class skills.`;const extraN=(S.species==="Human"?1:0)+skilledCount();
+ if(S.extraSkills.length!==extraN)return`Choose ${extraN} extra skill${extraN>1?'s':''}.`;if(c.expertise&&S.expertise.length!==c.expertise)return`Choose ${c.expertise} Expertise skills.`;return true};
+
+R.lang=()=>{const c=CLASSES[S.cls];
+ M.innerHTML=`<h2>Languages</h2><p class="lead">You speak <b>Common</b>. Choose two more.</p>
+ <div class="why">Languages let you talk to (and eavesdrop on) other peoples. Pick ones that fit your story: a dwarf likely speaks Dwarvish, a sage might know Draconic.${c.extraLang?` As a ${S.cls} you also know <b>${c.extraLang}</b>.`:""}${S.cls==="Druid"?" As a Druid you also know <b>Druidic</b>.":""}</div>
+ <p class="counter ${S.langs.length===2?'ok':''}">Chosen: ${S.langs.length} / 2</p>
+ <div class="checks">${LANGS.map(l=>`<label><input type="checkbox" data-l="${l}" ${S.langs.includes(l)?'checked':''}><span>${l}</span></label>`).join("")}</div>`;
+ M.querySelectorAll("[data-l]").forEach(el=>el.onchange=()=>{const i=S.langs.indexOf(el.dataset.l);if(i>=0)S.langs.splice(i,1);else{if(S.langs.length>=2){el.checked=false;setErr("Only two.");return}S.langs.push(el.dataset.l)}render()});
+};
+V.lang=()=>S.langs.length===2?true:"Choose two languages.";
+
+function miFeats(){return feats().filter(f=>f.name==="Magic Initiate").map((f,i)=>({...f,key:"mi"+i}))}
+R.spells=()=>{
+ const ci=castInfo();const mis=miFeats();
+ if(!ci&&!mis.length){M.innerHTML=`<h2>Spells</h2><div class="detail"><h3>No spells for you</h3><p>A level 1 ${S.cls} doesn't cast spells${S.cls==="Barbarian"||S.cls==="Fighter"||S.cls==="Monk"||S.cls==="Rogue"?"":" yet"}. Click Next.</p></div>`;return}
+ const f=finalScores();let h=`<h2>Spells</h2><p class="lead">Choose your magic.</p>
+ <div class="why"><b>Cantrips</b> are minor spells you can cast as often as you like. <b>1st-level spells</b> use up a <b>spell slot</b>; you have 2 slots, and get them back after a long rest. Spells you <b>prepare</b> are the ones you can cast today; you can change them after a long rest.</div>`;
+ if(ci){const dc=8+PB+mod(f[ci.ab]);h+=`<div class="detail"><h3>${S.cls} spellcasting</h3><p>Casting ability: <b>${ABIL_NAME[ci.ab]}</b> · Spell save DC <b>${dc}</b> · Spell attack <b>${sg(PB+mod(f[ci.ab]))}</b> · Slots: <b>2 × 1st level</b>${ci.always?` · Always prepared: <b>${ci.always.join(", ")}</b>`:""}${ci.book?` · Your spellbook holds ${ci.book} spells: write ${ci.book-ci.prep} more into it by hand.`:""}</p></div>`;
+  if(ci.cantrips){const L=spellsFor(ci.list,0);h+=`<h3>Cantrips</h3><p class="counter ${S.cantrips.length===ci.cantrips?'ok':''}">${S.cantrips.length} / ${ci.cantrips}</p><div class="checks">${L.map(s=>`<label><input type="checkbox" data-ct="${esc(s[0])}" ${S.cantrips.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>`}
+  const L1=spellsFor(ci.list,1).filter(s=>!(ci.always||[]).includes(s[0]));
+  h+=`<h3>Prepared 1st-level spells</h3><p class="counter ${S.prepared.length===ci.prep?'ok':''}">${S.prepared.length} / ${ci.prep}</p><div class="checks">${L1.map(s=>`<label><input type="checkbox" data-pp="${esc(s[0])}" ${S.prepared.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>`;}
+ mis.forEach(m=>{const st=S.mi[m.key]||(S.mi[m.key]={c:[],s:null,ab:m.mi==="Wizard"?"INT":"WIS"});
+  h+=`<div class="detail" style="margin-top:18px"><h3>Magic Initiate (${m.mi}) <span class="small">from ${esc(m.src)}</span></h3>
+  <p>Pick <b>2 ${m.mi} cantrips</b> and <b>one 1st-level ${m.mi} spell</b>. You can cast the 1st-level spell once per long rest for free, or with your spell slots if you have any. Spellcasting ability: <select data-mab="${m.key}">${["INT","WIS","CHA"].map(a=>`<option value="${a}" ${st.ab===a?'selected':''}>${ABIL_NAME[a]}</option>`).join("")}</select></p>
+  <p class="counter ${st.c.length===2?'ok':''}">Cantrips ${st.c.length} / 2</p><div class="checks">${spellsFor(m.mi,0).map(s=>`<label><input type="checkbox" data-mc="${m.key}|${esc(s[0])}" ${st.c.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>
+  <p class="counter ${st.s?'ok':''}">1st-level spell ${st.s?1:0} / 1</p><div class="checks">${spellsFor(m.mi,1).map(s=>`<label><input type="radio" name="ms${m.key}" data-ms="${m.key}|${esc(s[0])}" ${st.s===s[0]?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div></div>`});
+ M.innerHTML=h;
+ M.querySelectorAll("[data-ct]").forEach(el=>el.onchange=()=>{const a=S.cantrips,k=el.dataset.ct,i=a.indexOf(k);if(i>=0)a.splice(i,1);else{if(a.length>=ci.cantrips){el.checked=false;setErr(`Only ${ci.cantrips} cantrips.`);return}a.push(k)}render()});
+ M.querySelectorAll("[data-pp]").forEach(el=>el.onchange=()=>{const a=S.prepared,k=el.dataset.pp,i=a.indexOf(k);if(i>=0)a.splice(i,1);else{if(a.length>=ci.prep){el.checked=false;setErr(`Only ${ci.prep} spells.`);return}a.push(k)}render()});
+ M.querySelectorAll("[data-mc]").forEach(el=>el.onchange=()=>{const[key,k]=el.dataset.mc.split("|");const a=S.mi[key].c,i=a.indexOf(k);if(i>=0)a.splice(i,1);else{if(a.length>=2){el.checked=false;setErr("Only 2 cantrips.");return}a.push(k)}render()});
+ M.querySelectorAll("[data-ms]").forEach(el=>el.onchange=()=>{const[key,k]=el.dataset.ms.split("|");S.mi[key].s=k;render()});
+ M.querySelectorAll("[data-mab]").forEach(el=>el.onchange=()=>{S.mi[el.dataset.mab].ab=el.value});
+};
+V.spells=()=>{const ci=castInfo();if(ci){if(S.cantrips.length!==ci.cantrips)return`Choose ${ci.cantrips} cantrips.`;if(S.prepared.length!==ci.prep)return`Prepare ${ci.prep} spells.`}
+ for(const m of miFeats()){const st=S.mi[m.key];if(!st||st.c.length!==2||!st.s)return`Finish your Magic Initiate (${m.mi}) choices.`}return true};
+
+R.details=()=>{
+ const fld=(k,l,ph,ta)=>ta?`<label style="display:block;margin:8px 0"><b>${l}</b><br><textarea data-k="${k}" placeholder="${ph}">${esc(S[k])}</textarea></label>`:`<label><b>${l}</b><br><input type="text" data-k="${k}" value="${esc(S[k])}" placeholder="${ph}"></label>`;
+ M.innerHTML=`<h2>Personality & story</h2><p class="lead">Who is this person? Everything here is optional. You can also leave it blank and write it on the sheet by hand later.</p>
+ <div class="why">These don't change your numbers, but they're what make a character memorable. Your DM can use your bonds and flaws to tie you into the story.</div>
+ <div class="row"><label><b>Alignment</b><br><select data-k="alignment"><option value="">(leave blank)</option>${["Lawful Good","Neutral Good","Chaotic Good","Lawful Neutral","Neutral","Chaotic Neutral","Lawful Evil","Neutral Evil","Chaotic Evil"].map(a=>`<option ${S.alignment===a?'selected':''}>${a}</option>`).join("")}</select></label></div>
+ <div class="row">${fld("age","Age","")}${fld("height","Height","")}${fld("weight","Weight","")}</div>
+ <div class="row">${fld("eyes","Eyes","")}${fld("hair","Hair","")}${fld("skin","Skin","")}</div>
+ ${fld("traits","Personality traits","How do you act? e.g. I quote scripture at the worst moments.",1)}
+ ${fld("ideals","Ideals","What do you believe in? e.g. Protect the weak.",1)}
+ ${fld("bonds","Bonds","Who or what do you care about? e.g. My younger brother back home.",1)}
+ ${fld("flaws","Flaws","What's your weakness? e.g. I can't resist a wager.",1)}
+ ${fld("appearance","Appearance","",1)}${fld("backstory","Backstory","Where did you come from, and why are you adventuring?",1)}`;
+ M.querySelectorAll("[data-k]").forEach(el=>el.oninput=el.onchange=()=>S[el.dataset.k]=el.value);
+};
+V.details=()=>true;
+
+/* ======================= SHEET ======================= */
+function featureList(){
+ const c=CLASSES[S.cls];const s=SPECIES[S.species];const L=[];
+ c.feats.filter(f=>!/^(Divine Order|Primal Order|Fighting Style)/.test(f)).forEach(f=>L.push(f));
+ if(S.order)L.push(`${c.order.title}: ${S.order}: ${c.order.opts[S.order]}`);
+ if(S.style)L.push(`Fighting Style: ${S.style}: ${c.style[S.style]}`);
+ s.traits.forEach(t=>L.push(`${S.species}: ${t}`));
+ if(s.choice&&S.spChoice)L.push(`${s.choice.title}: ${S.spChoice} (${s.choice.opts[S.spChoice]})`);
+ feats().forEach(f=>L.push(`Feat: ${f.name}${f.mi?` (${f.mi})`:""}: ${FEATS[f.name]}`));
+ return L;
+}
+function profsText(){
+ const c=CLASSES[S.cls];const b=BACKGROUNDS[S.bg];let armor=c.armor,weap=c.weap;
+ if(S.order==="Protector"){armor+=", heavy armor";weap+=", martial weapons"}
+ if(S.order==="Warden"){armor+=", medium armor";weap+=", martial weapons"}
+ const langs=["Common",...S.langs];if(c.extraLang)langs.push(c.extraLang);if(S.cls==="Druid")langs.push("Druidic");
+ return {armor,weap,tools:[...new Set([b.tool,c.tools].filter(Boolean))].join("; "),langs:langs.join(", ")};
+}
+function buildSheet(){
+ const c=CLASSES[S.cls],f=finalScores(),sk=allSkills(),pt=profsText(),atk=attacks(),ci=castInfo(),mis=miFeats();
+ const skillBonus=k=>mod(f[SKILLS[k]])+(sk.has(k)?PB:0)+(S.expertise.includes(k)?PB:0);
+ const init=mod(f.DEX)+(hasFeat("Alert")?PB:0);
+ const pp=10+skillBonus("Perception");
+ const subtitle=[S.species+(S.spChoice?` (${S.spChoice})`:""),`${S.cls} 1`,S.bg].join(" · ");
+ const blanks=n=>Array.from({length:n},()=>`<tr><td></td><td></td><td></td></tr>`).join("");
+ const feat=featureList();
+ let p1=`<div class="page">
+ <div class="sh-head"><div class="sh-name"><div class="v">${esc(S.name)||"&nbsp;"}</div><div class="sh-lbl">Character name</div></div>
+ <div class="sh-meta">
+  <div><div class="v">${S.cls} 1${S.order?" ("+S.order+")":""}</div><div class="sh-lbl">Class & level</div></div>
+  <div><div class="v">${esc(S.bg)}</div><div class="sh-lbl">Background</div></div>
+  <div><div class="v">${esc(S.player)}</div><div class="sh-lbl">Player name</div></div>
+  <div><div class="v">${S.species}${S.spChoice?" ("+S.spChoice+")":""}</div><div class="sh-lbl">Species</div></div>
+  <div><div class="v">${esc(S.alignment)}</div><div class="sh-lbl">Alignment</div></div>
+  <div><div class="v">0</div><div class="sh-lbl">Experience points</div></div></div></div>
+ <div class="cols">
+ <div>
+  <div class="abil"><div class="stack">${ABIL.map(a=>`<div class="a"><div class="n">${ABIL_NAME[a]}</div><div class="m">${sg(mod(f[a]))}</div><div class="s">${f[a]}</div></div>`).join("")}</div>
+  <div>
+   <div class="box"><div class="li"><span class="sq"></span><span>Inspiration</span></div><div class="li"><b style="width:22px;text-align:right">+${PB}</b><span>Proficiency bonus</span></div></div>
+   <div class="box"><h4>Saving throws</h4>${ABIL.map(a=>`<div class="li"><span class="dot ${c.saves.includes(a)?'f':''}"></span><span class="b">${sg(mod(f[a])+(c.saves.includes(a)?PB:0))}</span>${ABIL_NAME[a]}</div>`).join("")}</div>
+   <div class="box"><h4>Skills</h4>${ALL_SKILLS.map(k=>`<div class="li"><span class="dot ${S.expertise.includes(k)?'x':sk.has(k)?'f':''}"></span><span class="b">${sg(skillBonus(k))}</span>${k} <span style="color:#777">(${SKILLS[k].slice(0,3).toLowerCase()})</span></div>`).join("")}
+   <div style="font-size:6.5px;color:#666;margin-top:2px">● trained &nbsp; ◉ expertise</div></div>
+  </div></div>
+  <div class="box"><div class="li"><b style="width:22px;text-align:right">${pp}</b><span>Passive Wisdom (Perception)</span></div></div>
+  <div class="box write"><h4>Proficiencies & languages</h4><p><b>Armor:</b> ${pt.armor}</p><p><b>Weapons:</b> ${pt.weap}</p>${pt.tools?`<p><b>Tools:</b> ${pt.tools}</p>`:""}<p><b>Languages:</b> ${pt.langs}</p><div class="lines" style="height:96px"></div></div>
+ </div>
+ <div>
+  <div class="trio"><div class="t"><div class="v">${calcAC()}</div><div class="n">Armor class</div></div><div class="t"><div class="v">${sg(init)}</div><div class="n">Initiative</div></div><div class="t"><div class="v">${speed()}</div><div class="n">Speed (ft)</div></div></div>
+  <div class="box hpbox"><div class="lineval">Hit point maximum: <b>${maxHP()}</b></div><div style="height:46px"></div><h4>Current hit points</h4></div>
+  <div class="box"><div style="height:30px"></div><h4>Temporary hit points</h4></div>
+  <div class="trio" style="grid-template-columns:1fr 1.2fr"><div class="t"><div style="font-size:9px">Total: 1d${c.hd}</div><div style="height:18px"></div><div class="n">Hit dice</div></div>
+   <div class="t"><div class="slotrow" style="justify-content:center">Successes <span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="slotrow" style="justify-content:center">Failures <span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="n">Death saves</div></div></div>
+  <div class="box"><h4>Attacks & spellcasting</h4><table class="att"><tr><th>Name</th><th>Atk bonus</th><th>Damage / type</th></tr>
+   ${atk.map(a=>`<tr><td>${a.name}${a.note?` <span style="color:#777">(${a.note})</span>`:""}</td><td>${a.hit}</td><td>${a.dmg}</td></tr>`).join("")}${blanks(Math.max(2,6-atk.length))}</table></div>
+  <div class="box write"><h4>Equipment</h4><p>${classGear().text}</p><p>${S.bg} background: gear package or 50 gp</p><div class="lines" style="height:208px"></div>
+   <div style="display:flex;gap:6px;font-size:8px;margin-top:4px">CP ____ SP ____ EP ____ GP ____ PP ____</div></div>
+ </div>
+ <div>
+  <div class="box write" style="min-height:3.2in"><h4>Features & traits</h4>${feat.map(t=>`<p>• ${esc(t)}</p>`).join("")}<div class="lines" style="height:60px"></div></div>
+  <div class="box write"><h4>Senses</h4><p>Darkvision: ${darkvision()?darkvision()+" ft":"none"} · Size: ${SPECIES[S.species].size}</p></div>
+  <div class="box write"><h4>Notes</h4><div class="lines" style="height:288px"></div></div>
+ </div></div>
+ <div class="foot">Level 1 · D&amp;D 2024 rules · made with the step-by-step character builder</div></div>`;
+
+ const tf=(l,v,h)=>`<div class="box write"><h4>${l}</h4>${v?`<p>${esc(v).replace(/\n/g,"<br>")}</p>`:""}<div class="lines" style="height:${h}px"></div></div>`;
+ let p2=`<div class="page page-break">
+ <div class="sh-head"><div class="sh-name"><div class="v">${esc(S.name)||"&nbsp;"}</div><div class="sh-lbl">Character name</div></div>
+ <div class="sh-meta">${[["Age",S.age],["Height",S.height],["Weight",S.weight],["Eyes",S.eyes],["Hair",S.hair],["Skin",S.skin]].map(([l,v])=>`<div><div class="v">${esc(v)}</div><div class="sh-lbl">${l}</div></div>`).join("")}</div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+  <div>${tf("Personality traits",S.traits,96)}${tf("Ideals",S.ideals,64)}${tf("Bonds",S.bonds,64)}${tf("Flaws",S.flaws,64)}${tf("Character appearance",S.appearance,176)}</div>
+  <div>${tf("Character backstory",S.backstory,416)}${tf("Allies & organizations",'',128)}${tf("Treasure",'',112)}</div>
+ </div><div class="foot">Page 2</div></div>`;
+
+ let p3="";
+ if(ci||mis.length){
+  const rows=[];
+  if(ci){S.cantrips.forEach(n=>rows.push([0,n,spellNote(n),S.cls]));(ci.always||[]).forEach(n=>rows.push([1,n+" (always)",spellNote(n),S.cls]));S.prepared.forEach(n=>rows.push([1,n,spellNote(n),S.cls]))}
+  mis.forEach(m=>{const st=S.mi[m.key];st.c.forEach(n=>rows.push([0,n,spellNote(n),"Magic Initiate"]));rows.push([1,st.s+" (1/long rest free)",spellNote(st.s),"Magic Initiate"])});
+  const head=ci?`<div class="trio" style="grid-template-columns:repeat(4,1fr)"><div class="t"><div class="v" style="font-size:13px">${ABIL_NAME[ci.ab]}</div><div class="n">Spellcasting ability</div></div><div class="t"><div class="v">${8+PB+mod(f[ci.ab])}</div><div class="n">Spell save DC</div></div><div class="t"><div class="v">${sg(PB+mod(f[ci.ab]))}</div><div class="n">Spell attack bonus</div></div>
+   <div class="t"><div class="slotrow" style="justify-content:center">1st: <span class="sq"></span><span class="sq"></span></div><div class="n">Spell slots (tick when used)</div></div></div>`:"";
+  const miHead=mis.map(m=>{const st=S.mi[m.key];return`<p style="font-size:9px;margin:2px 0">Magic Initiate (${m.mi}): ability ${ABIL_NAME[st.ab]}, save DC ${8+PB+mod(f[st.ab])}, attack ${sg(PB+mod(f[st.ab]))}. Free cast of ${esc(st.s)}: <span class="sq"></span></p>`}).join("");
+  p3=`<div class="page page-break"><div class="sh-head"><div class="sh-name"><div class="v">${esc(S.name)||"&nbsp;"}</div><div class="sh-lbl">Character name</div></div><div class="sh-meta"><div><div class="v">${S.cls}</div><div class="sh-lbl">Spellcasting class</div></div></div></div>
+  ${head}${miHead}
+  <div class="box"><h4>Spells</h4><table class="spl"><tr><th style="width:.35in">Lvl</th><th style="width:1.8in">Spell</th><th>What it does</th><th style="width:1in">Source</th></tr>
+  ${rows.map(r=>`<tr><td>${r[0]===0?"C":r[0]}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3]}</td></tr>`).join("")}
+  ${Array.from({length:Math.max(8,38-rows.length)},()=>`<tr><td></td><td></td><td></td><td></td></tr>`).join("")}</table></div>
+  ${ci&&ci.book?`<p style="font-size:9px">Wizard: your spellbook holds ${ci.book} spells. Write the extra ${ci.book-ci.prep} in the blank rows.</p>`:""}
+  <div class="foot">Page 3: spells</div></div>`;
+ }
+ return `<div class="sheet" id="sheet">${p1}${p2}${p3}</div>`;
+}
+R.review=()=>{
+ const fn=(S.name||"character").replace(/[^a-z0-9]+/gi,"_");
+ M.innerHTML=`<h2>Your character sheet</h2><p class="lead">All done! Check it over, then print it or download it as a PDF. Blank lines are left for you to write on during play.</p>
+ <div class="sheetbar noprint"><button id="pdf">⬇ Download PDF</button><button class="ghost" id="prt">🖨 Print / Save as PDF</button><button class="ghost" id="restart">Start a new character</button></div>
+ <p class="small noprint" id="pdfmsg">If the download button doesn't work (for example, offline), use Print and choose "Save as PDF".</p>
+ <div class="sheetwrap">${buildSheet()}</div>`;
+ prt.onclick=()=>window.print();
+ restart.onclick=()=>{if(confirm("Start over? This clears the current character."))location.reload()};
+ pdf.onclick=()=>{
+  if(typeof html2pdf==="undefined"){pdfmsg.textContent="The PDF tool couldn't load (are you offline?). Use Print → Save as PDF instead.";return}
+  pdf.disabled=true;pdf.textContent="Making PDF…";
+  html2pdf().set({margin:0,filename:fn+".pdf",image:{type:"jpeg",quality:0.97},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"in",format:"letter",orientation:"portrait"},pagebreak:{mode:["css"],before:".page-break"}})
+   .from(document.getElementById("sheet")).save().then(()=>{pdf.disabled=false;pdf.textContent="⬇ Download PDF"}).catch(e=>{pdf.disabled=false;pdf.textContent="⬇ Download PDF";pdfmsg.textContent="PDF failed: "+e+". Use Print → Save as PDF instead."});
+ };
+};
+V.review=()=>true;
+
+/* ======================= NAV ======================= */
+document.getElementById("nextBtn").onclick=()=>{const r=V[STEPS[step].id]();if(r!==true){setErr(r);return}step=Math.min(step+1,STEPS.length-1);render()};
+document.getElementById("backBtn").onclick=()=>{step=Math.max(0,step-1);render()};
+render();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</body>
+</html>
