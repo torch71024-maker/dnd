@@ -59,6 +59,7 @@ table.ab td.l{text-align:left}
 .sheet{width:8.5in;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#111}
 .page{width:8.5in;height:11in;background:#fff;padding:.4in .45in;margin:0 auto 20px;position:relative;overflow:hidden}
 .page-break{page-break-before:always;break-before:page}
+.exporting .page{margin:0 !important;height:10.95in}
 .sh-head{display:grid;grid-template-columns:2.3in 1fr;gap:10px;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:8px}
 .sh-name .v{font-size:20px;font-weight:bold;border-bottom:1px solid #111;min-height:26px;font-family:Georgia,serif}
 .sh-lbl{font-size:7.5px;text-transform:uppercase;letter-spacing:.4px;color:#444}
@@ -126,9 +127,9 @@ const ABIL_WHAT={
  STR:"Hitting hard with heavy weapons, lifting, climbing, shoving.",
  DEX:"Agility and aim: bows, light blades, dodging (it boosts your AC in light armor), sneaking.",
  CON:"Toughness: adds to your hit points every level and keeps you concentrating on spells.",
- INT:"Book-learning and reasoning. The Wizard's spellcasting stat.",
+ INT:"Book-learning and reasoning. Spellcasting for Wizards and Artificers.",
  WIS:"Awareness, intuition and willpower. Spellcasting for Clerics, Druids and Rangers.",
- CHA:"Force of personality. Spellcasting for Bards, Paladins and Sorcerers."};
+ CHA:"Force of personality. Spellcasting for Bards, Paladins, Sorcerers and Warlocks."};
 const SKILLS={Acrobatics:"DEX","Animal Handling":"WIS",Arcana:"INT",Athletics:"STR",Deception:"CHA",History:"INT",Insight:"WIS",Intimidation:"CHA",Investigation:"INT",Medicine:"WIS",Nature:"INT",Perception:"WIS",Performance:"CHA",Persuasion:"CHA",Religion:"INT","Sleight of Hand":"DEX",Stealth:"DEX",Survival:"WIS"};
 const ALL_SKILLS=Object.keys(SKILLS);
 
@@ -141,6 +142,12 @@ const WEAPONS={
  Warhammer:{d:"1d8 bludgeoning",ab:"STR"}};
 
 const CLASSES={
+ Artificer:{hd:8,prim:["INT"],saves:["CON","INT"],role:"Magical inventor",blurb:"A tinkerer who channels magic through tools and gadgets.",
+  skillN:2,skills:["Arcana","History","Investigation","Medicine","Nature","Perception","Sleight of Hand"],armor:"Light & medium armor, shields",weap:"Simple weapons",tools:"Thieves' tools, tinker's tools, one artisan's tool of your choice",
+  feats:["Spellcasting (Intelligence): your tools are your spellcasting focus","Tinker's Magic: you know Mending; as a Magic action with tinker's tools, make a simple item (rope, torch, caltrops, a lamp, a crowbar and the like) that lasts until your next long rest. Uses = Intelligence modifier (min 1) per long rest"],
+  means:"A clever support caster who solves problems with tools and gadgets, and from level 2 builds real magic items. Intelligence first, then Constitution.",
+  gear:{weap:["Dagger"],text:"Studded leather armor, dagger, thieves' tools, tinker's tools, dungeoneer's pack, 16 gp"},ac:"studded",
+  cast:{ab:"INT",cantrips:2,prep:2,list:"Artificer",bonus:["Mending"]}},
  Barbarian:{hd:12,prim:["STR"],saves:["STR","CON"],role:"Front-line brute",blurb:"A furious warrior who shrugs off blows and hits like a landslide.",
   skillN:2,skills:["Animal Handling","Athletics","Intimidation","Nature","Perception","Survival"],
   armor:"Light & medium armor, shields",weap:"Simple & martial weapons",
@@ -204,6 +211,18 @@ const CLASSES={
   means:"Powerful but fragile; stay at the back. Charisma first, then Constitution.",
   gear:{weap:["Spear","Dagger"],text:"Spear, 2 daggers, arcane focus (crystal), dungeoneer's pack, 28 gp"},ac:"none",
   cast:{ab:"CHA",cantrips:4,prep:2,list:"Sorcerer"}},
+ Warlock:{hd:8,prim:["CHA"],saves:["WIS","CHA"],role:"Pact-bound caster",blurb:"Your magic comes from a bargain with a powerful otherworldly patron.",
+  skillN:2,skills:["Arcana","Deception","History","Intimidation","Investigation","Nature","Religion"],armor:"Light armor",weap:"Simple weapons",
+  feats:["Eldritch Invocation (chosen on the next page)","Pact Magic (Charisma): 1 spell slot that comes back on a short OR long rest. From level 2 you get more invocations; your patron (subclass) comes at level 3"],
+  means:"Few spell slots, but they come back on a short rest, and Eldritch Blast makes you a strong ranged attacker. Charisma first, then Constitution.",
+  gear:{weap:["Sickle","Dagger"],text:"Leather armor, sickle, 2 daggers, arcane focus (orb), book (occult lore), scholar's pack, 15 gp"},ac:"leather",
+  cast:{ab:"CHA",cantrips:2,prep:2,list:"Warlock",slots:1,rest:"short"},
+  order:{title:"Eldritch Invocation",why:"A fragment of forbidden knowledge your patron has granted you. You get one now and more as you level up. Pacts decide your style: a weapon, a familiar or a book of magic.",
+   opts:{"Pact of the Blade":"Bonus action: conjure a melee weapon of your choice (or bond to one you hold). You're proficient with it, and can use Charisma for its attack and damage rolls. Great if you want to fight up close.",
+    "Pact of the Chain":"You learn Find Familiar and can cast it as a ritual. Your familiar can take a special form (imp, pseudodragon, quasit, skeleton, sprite, venomous snake and others), and it can attack when you take the Attack action.",
+    "Pact of the Tome":"A Book of Shadows holds 3 cantrips and 2 1st-level ritual spells from any class's list, always prepared. Write them on your spell page.",
+    "Armor of Shadows":"Cast Mage Armor on yourself at will, without a spell slot: AC 13 + Dex when you wear no armor.",
+    "Eldritch Mind":"Advantage on Constitution saves to keep concentration on a spell."}}},
  Wizard:{hd:6,prim:["INT"],saves:["INT","WIS"],role:"Scholar of magic",blurb:"A student of arcane secrets with the widest choice of spells.",
   skillN:2,skills:["Arcana","History","Insight","Investigation","Medicine","Nature","Religion"],armor:"None",weap:"Simple weapons",
   feats:["Spellcasting (Intelligence) from a spellbook","Ritual Adept: cast ritual spells from your book without preparing them","Arcane Recovery: regain some spell slots on a short rest"],
@@ -225,6 +244,8 @@ const SPECIES={
   choice:{title:"Giant Ancestry",opts:{"Cloud's Jaunt":"Bonus action: teleport 30 ft","Fire's Burn":"When you hit, deal +1d10 fire","Frost's Chill":"When you hit, +1d6 cold and slow the target by 10 ft","Hill's Tumble":"When you hit a Large or smaller creature, knock it prone","Stone's Endurance":"Reaction: reduce damage by 1d12 + Con modifier","Storm's Thunder":"Reaction: deal 1d8 thunder to a creature that damages you within 60 ft"}}},
  Halfling:{speed:30,size:"Small",dark:0,traits:["Brave: Advantage on saves against being frightened","Halfling Nimbleness: move through the space of larger creatures","Luck: reroll a 1 on any d20 test","Naturally Stealthy: hide behind creatures larger than you"],blurb:"Small, cheerful and remarkably lucky."},
  Human:{speed:30,size:"Medium or Small",dark:0,traits:["Resourceful: gain Heroic Inspiration after every long rest (reroll any die)","Skillful: proficiency in one extra skill","Versatile: one extra Origin feat"],blurb:"Adaptable and ambitious; found everywhere.",skillful:true,versatile:true},
+ Tiefling:{speed:30,size:"Medium or Small",dark:60,traits:["Fiendish Legacy: a resistance and a cantrip (chosen below); you also learn a 1st-level spell at level 3 and a 2nd-level spell at level 5, each castable once per long rest for free. Spellcasting ability: Intelligence, Wisdom or Charisma (your choice)","Otherworldly Presence: you know the Thaumaturgy cantrip"],blurb:"Mortals with the blood of the Lower Planes; horns, tails and sometimes trouble.",
+  choice:{title:"Fiendish Legacy",opts:{Abyssal:"Resistance to poison; Poison Spray cantrip; later Ray of Sickness (lvl 3) and Hold Person (lvl 5)",Chthonic:"Resistance to necrotic; Chill Touch cantrip; later False Life (lvl 3) and Ray of Enfeeblement (lvl 5)",Infernal:"Resistance to fire; Fire Bolt cantrip; later Hellish Rebuke (lvl 3) and Darkness (lvl 5)"}}},
  Orc:{speed:30,size:"Medium",dark:120,traits:["Adrenaline Rush: Dash as a bonus action and gain temporary HP equal to proficiency bonus (uses = proficiency bonus)","Relentless Endurance (1/long rest): drop to 1 HP instead of 0"],blurb:"Hardy, driven people who refuse to fall."}
 };
 
@@ -258,79 +279,108 @@ const FEATS={
  "Tavern Brawler":"Unarmed strikes deal 1d4 + Str; reroll 1s on unarmed damage; shove after hitting.",
  Tough:"+2 hit points per level."
 };
-const LANGS=["Common Sign Language","Draconic","Dwarvish","Elvish","Giant","Gnomish","Goblin","Halfling","Orc"];
+const LANGS=["Common Sign Language","Draconic","Dwarvish","Elvish","Giant","Gnomish","Goblin","Halfling","Orc","Abyssal (rare)","Celestial (rare)","Deep Speech (rare)","Infernal (rare)","Primordial (rare)","Sylvan (rare)","Undercommon (rare)"];
 
 /* Spells: [name, level, lists, short note] */
 const SPELLS=[
- ["Acid Splash",0,"Sorcerer Wizard","Hurl acid at one or two adjacent creatures (1d6 acid, Dex save)."],
- ["Blade Ward",0,"Bard Sorcerer Wizard","Attackers subtract 1d4 from rolls against you."],
- ["Dancing Lights",0,"Bard Sorcerer Wizard","Create up to four floating lights."],
+ ["Acid Splash",0,"Artificer Sorcerer Wizard","Acid bursts in a 5-ft sphere: 1d6 acid, Dex save."],
+ ["Blade Ward",0,"Bard Sorcerer Warlock Wizard","Attackers subtract 1d4 from attack rolls against you (concentration)."],
+ ["Chill Touch",0,"Sorcerer Warlock Wizard","Melee spell attack, 1d10 necrotic; the target can't regain HP until your next turn."],
+ ["Dancing Lights",0,"Artificer Bard Sorcerer Wizard","Create up to four floating lights."],
  ["Druidcraft",0,"Druid","Small nature tricks: predict weather, bloom a flower."],
- ["Fire Bolt",0,"Sorcerer Wizard","Ranged spell attack, 1d10 fire, 120 ft."],
- ["Friends",0,"Bard Sorcerer Wizard","Advantage on charming one creature, briefly."],
- ["Guidance",0,"Cleric Druid","Ally adds 1d4 to one skill check."],
- ["Light",0,"Bard Cleric Sorcerer Wizard","Make an object glow like a torch."],
- ["Mage Hand",0,"Bard Sorcerer Wizard","A spectral hand moves small objects."],
+ ["Eldritch Blast",0,"Warlock","Ranged spell attack, 1d10 force, 120 ft. Extra beams at levels 5, 11 and 17."],
+ ["Elementalism",0,"Artificer Druid Sorcerer Wizard","Minor elemental effects: a gust of wind, a puff of flame, a mist, a shaped clump of earth."],
+ ["Fire Bolt",0,"Artificer Sorcerer Wizard","Ranged spell attack, 1d10 fire, 120 ft."],
+ ["Friends",0,"Bard Sorcerer Warlock Wizard","Make one creature friendly toward you for a minute, Wis save."],
+ ["Guidance",0,"Artificer Cleric Druid","An ally adds 1d4 to checks with one skill (concentration)."],
+ ["Light",0,"Artificer Bard Cleric Sorcerer Wizard","Make an object glow like a torch."],
+ ["Mage Hand",0,"Artificer Bard Sorcerer Warlock Wizard","A spectral hand moves small objects."],
  ["Mending",0,"Bard Cleric Druid Sorcerer Wizard","Repair a small break or tear."],
- ["Message",0,"Bard Druid Sorcerer Wizard","Whisper to someone up to 120 ft away."],
- ["Minor Illusion",0,"Bard Sorcerer Wizard","Create a small illusory sound or image."],
- ["Poison Spray",0,"Druid Sorcerer Wizard","Ranged spell attack, 1d12 poison, 30 ft."],
- ["Prestidigitation",0,"Bard Sorcerer Wizard","Minor magical tricks: clean, warm, flavor, spark."],
+ ["Message",0,"Artificer Bard Druid Sorcerer Wizard","Whisper to someone up to 120 ft away."],
+ ["Mind Sliver",0,"Sorcerer Warlock Wizard","1d6 psychic, Int save; the target subtracts 1d4 from its next save."],
+ ["Minor Illusion",0,"Bard Sorcerer Warlock Wizard","Create a small illusory sound or image."],
+ ["Poison Spray",0,"Artificer Druid Sorcerer Warlock Wizard","Ranged spell attack, 1d12 poison, 30 ft."],
+ ["Prestidigitation",0,"Artificer Bard Sorcerer Warlock Wizard","Minor magical tricks: clean, warm, flavor, spark."],
  ["Produce Flame",0,"Druid","A flame in your hand for light; hurl it for 1d8 fire."],
- ["Ray of Frost",0,"Sorcerer Wizard","Ranged spell attack, 1d8 cold, slows target 10 ft."],
- ["Resistance",0,"Cleric Druid","Ally reduces damage of one type by 1d4."],
+ ["Ray of Frost",0,"Artificer Sorcerer Wizard","Ranged spell attack, 1d8 cold, slows the target by 10 ft."],
+ ["Resistance",0,"Artificer Cleric Druid","An ally reduces damage of one type by 1d4 (concentration)."],
  ["Sacred Flame",0,"Cleric","Radiant flame, 1d8, Dex save; ignores cover."],
  ["Shillelagh",0,"Druid","Your club or staff hits harder and uses your spellcasting stat."],
- ["Shocking Grasp",0,"Sorcerer Wizard","Melee spell attack, 1d8 lightning; target can't take reactions."],
+ ["Shocking Grasp",0,"Artificer Sorcerer Wizard","Melee spell attack, 1d8 lightning; the target can't take reactions."],
  ["Sorcerous Burst",0,"Sorcerer","Ranged spell attack, 1d8 of a chosen element; can explode for more."],
- ["Spare the Dying",0,"Cleric Druid","Stabilize a dying creature from 15 ft."],
- ["Starry Wisp",0,"Bard Druid","Ranged spell attack, 1d8 radiant; target can't be invisible."],
+ ["Spare the Dying",0,"Artificer Cleric Druid","Stabilize a dying creature from 15 ft."],
+ ["Starry Wisp",0,"Bard Druid","Ranged spell attack, 1d8 radiant; the target can't be invisible."],
  ["Thaumaturgy",0,"Cleric","Minor wonders: booming voice, tremors, flickering flames."],
- ["Thorn Whip",0,"Druid","Melee spell attack, 1d6 piercing; pull target 10 ft."],
- ["Thunderclap",0,"Bard Druid Sorcerer Wizard","1d6 thunder to everything adjacent, Con save."],
- ["True Strike",0,"Bard Sorcerer Wizard","Make a weapon attack using your spellcasting stat."],
+ ["Thorn Whip",0,"Artificer Druid","Melee spell attack, 1d6 piercing; pull the target 10 ft."],
+ ["Thunderclap",0,"Artificer Bard Druid Sorcerer Warlock Wizard","1d6 thunder to everything adjacent, Con save."],
+ ["Toll the Dead",0,"Cleric Warlock Wizard","1d8 necrotic (1d12 if it's already hurt), Wis save."],
+ ["True Strike",0,"Artificer Bard Sorcerer Warlock Wizard","Make a weapon attack using your spellcasting stat."],
  ["Vicious Mockery",0,"Bard","Insult: 1d6 psychic and Disadvantage on its next attack, Wis save."],
  ["Word of Radiance",0,"Cleric","Radiant burst: 1d6 to chosen enemies next to you, Con save."],
- ["Alarm",1,"Ranger Wizard","Warded area alerts you when entered (ritual)."],
+ ["Alarm",1,"Artificer Ranger Wizard","A warded area alerts you when entered (ritual)."],
  ["Animal Friendship",1,"Bard Druid Ranger","Charm a beast, Wis save."],
+ ["Armor of Agathys",1,"Warlock","Gain 5 temp HP; anything that hits you in melee takes 5 cold."],
+ ["Arms of Hadar",1,"Warlock","Dark tendrils around you: 2d6 necrotic, Str save; those who fail can't take reactions."],
+ ["Bane",1,"Bard Cleric Warlock","Up to 3 creatures subtract 1d4 from attacks and saves, Cha save (concentration)."],
  ["Bless",1,"Cleric Paladin","Up to 3 allies add 1d4 to attacks and saves (concentration)."],
  ["Burning Hands",1,"Sorcerer Wizard","15-ft cone of fire, 3d6, Dex save."],
- ["Charm Person",1,"Bard Druid Sorcerer Wizard","A humanoid regards you as a friend, Wis save."],
+ ["Charm Person",1,"Bard Druid Sorcerer Warlock Wizard","A humanoid regards you as a friend, Wis save."],
  ["Chromatic Orb",1,"Sorcerer Wizard","Ranged spell attack, 3d8 of a chosen element."],
  ["Color Spray",1,"Bard Sorcerer Wizard","Blind creatures in a cone, Con save."],
- ["Command",1,"Bard Cleric Paladin","One-word order a creature must obey, Wis save."],
- ["Comprehend Languages",1,"Bard Sorcerer Wizard","Understand any spoken or written language."],
- ["Cure Wounds",1,"Bard Cleric Druid Paladin Ranger","Touch: heal 2d8 + spellcasting modifier."],
- ["Detect Magic",1,"Bard Cleric Druid Paladin Ranger Sorcerer Wizard","Sense magic within 30 ft (ritual)."],
- ["Disguise Self",1,"Bard Sorcerer Wizard","Change your appearance for 1 hour."],
- ["Dissonant Whispers",1,"Bard","3d6 psychic; target must flee from you, Wis save."],
- ["Divine Favor",1,"Paladin","Weapon hits deal +1d4 radiant."],
+ ["Command",1,"Bard Cleric Paladin","A one-word order a creature must obey, Wis save."],
+ ["Compelled Duel",1,"Paladin","Force a creature to fight only you, Wis save (concentration)."],
+ ["Comprehend Languages",1,"Bard Sorcerer Warlock Wizard","Understand any spoken or written language."],
+ ["Create or Destroy Water",1,"Cleric Druid","Make or remove up to 10 gallons of water."],
+ ["Cure Wounds",1,"Artificer Bard Cleric Druid Paladin Ranger","Touch: heal 2d8 + spellcasting modifier."],
+ ["Detect Evil and Good",1,"Cleric Paladin","Sense celestials, fiends, undead and similar within 30 ft (concentration)."],
+ ["Detect Magic",1,"Artificer Bard Cleric Druid Paladin Ranger Sorcerer Wizard","Sense magic within 30 ft (ritual)."],
+ ["Detect Poison and Disease",1,"Cleric Druid Paladin Ranger","Sense poisons and diseases within 30 ft (ritual)."],
+ ["Disguise Self",1,"Artificer Bard Sorcerer Wizard","Change your appearance for 1 hour."],
+ ["Dissonant Whispers",1,"Bard","3d6 psychic; the target must flee from you, Wis save."],
+ ["Divine Favor",1,"Paladin","Your weapon hits deal +1d4 radiant."],
+ ["Divine Smite",1,"Paladin","Bonus action after you hit: +2d8 radiant (more against fiends and undead)."],
  ["Ensnaring Strike",1,"Ranger","Your next hit entangles the target in thorny vines."],
  ["Entangle",1,"Druid Ranger","Vines restrain creatures in a 20-ft square, Str save."],
- ["Expeditious Retreat",1,"Sorcerer Wizard","Dash as a bonus action each turn (concentration)."],
- ["Faerie Fire",1,"Bard Druid","Outline creatures in light; attacks against them have Advantage."],
- ["Feather Fall",1,"Bard Sorcerer Wizard","Reaction: falling creatures drift down safely."],
+ ["Expeditious Retreat",1,"Artificer Sorcerer Warlock Wizard","Dash as a bonus action each turn (concentration)."],
+ ["Faerie Fire",1,"Artificer Bard Druid","Outline creatures in light; attacks against them have Advantage."],
+ ["False Life",1,"Artificer Sorcerer Wizard","Gain 2d4 + 4 temporary hit points."],
+ ["Feather Fall",1,"Artificer Bard Sorcerer Wizard","Reaction: falling creatures drift down safely."],
  ["Find Familiar",1,"Wizard","Summon a small spirit animal companion (ritual)."],
- ["Fog Cloud",1,"Druid Ranger Sorcerer Wizard","20-ft sphere of fog blocks sight."],
+ ["Fog Cloud",1,"Druid Ranger Sorcerer Wizard","A 20-ft sphere of fog blocks sight."],
  ["Goodberry",1,"Druid Ranger","Ten berries that each heal 1 HP and feed a person."],
- ["Guiding Bolt",1,"Cleric","Ranged spell attack, 4d6 radiant; next attack on target has Advantage."],
+ ["Grease",1,"Artificer Sorcerer Wizard","A 10-ft square of slick grease; creatures fall prone, Dex save."],
+ ["Guiding Bolt",1,"Cleric","Ranged spell attack, 4d6 radiant; the next attack on the target has Advantage."],
  ["Hail of Thorns",1,"Ranger","Your next hit bursts in thorns, 1d10 to nearby creatures."],
  ["Healing Word",1,"Bard Cleric Druid","Bonus action: heal a creature 60 ft away 2d4 + modifier."],
- ["Heroism",1,"Bard Paladin","Ally is immune to fear and gains temp HP each turn."],
+ ["Hellish Rebuke",1,"Warlock","Reaction when you're damaged: 2d10 fire to the attacker, Dex save."],
+ ["Heroism",1,"Bard Paladin","An ally is immune to fear and gains temp HP each turn."],
+ ["Hex",1,"Warlock","Bonus action: +1d6 necrotic on your hits against the target; Disadvantage on one ability's checks (concentration)."],
  ["Hunter's Mark",1,"Ranger","Bonus action: +1d6 damage to a marked target (concentration)."],
- ["Jump",1,"Druid Ranger Sorcerer Wizard","Triple a creature's jump distance."],
- ["Longstrider",1,"Bard Druid Ranger Wizard","+10 ft speed for 1 hour."],
+ ["Ice Knife",1,"Druid Sorcerer Wizard","Ranged spell attack, 1d10 piercing, then it bursts for 2d6 cold, Dex save."],
+ ["Identify",1,"Artificer Bard Wizard","Learn a magic item's properties (ritual)."],
+ ["Illusory Script",1,"Bard Warlock Wizard","Write a message only chosen readers can understand (ritual)."],
+ ["Inflict Wounds",1,"Cleric","Touch: 2d10 necrotic, Con save for half."],
+ ["Jump",1,"Artificer Druid Ranger Sorcerer Wizard","Triple a creature's jump distance."],
+ ["Longstrider",1,"Artificer Bard Druid Ranger Wizard","+10 ft speed for 1 hour."],
  ["Mage Armor",1,"Sorcerer Wizard","AC becomes 13 + Dex for 8 hours (no armor)."],
  ["Magic Missile",1,"Sorcerer Wizard","Three darts that never miss, 1d4+1 force each."],
- ["Protection from Evil and Good",1,"Cleric Paladin Wizard","Protect an ally from certain creature types."],
- ["Sanctuary",1,"Cleric","Enemies must make a Wis save to attack the warded creature."],
+ ["Protection from Evil and Good",1,"Cleric Paladin Warlock Wizard","Protect an ally from certain creature types."],
+ ["Purify Food and Drink",1,"Artificer Cleric Druid Paladin","Make spoiled or poisoned food and drink safe (ritual)."],
+ ["Ray of Sickness",1,"Sorcerer Wizard","Ranged spell attack, 2d8 poison; it may also poison the target."],
+ ["Sanctuary",1,"Artificer Cleric","Enemies must make a Wis save to attack the warded creature."],
  ["Searing Smite",1,"Paladin","Your next hit sets the target ablaze."],
  ["Shield",1,"Sorcerer Wizard","Reaction: +5 AC until your next turn."],
  ["Shield of Faith",1,"Cleric Paladin","+2 AC to a creature (concentration)."],
  ["Silent Image",1,"Bard Sorcerer Wizard","Create a visual illusion up to 15 ft across."],
  ["Sleep",1,"Bard Sorcerer Wizard","Send creatures in an area to sleep, Wis save."],
- ["Speak with Animals",1,"Bard Druid Ranger","Talk with beasts for 10 minutes (ritual)."],
- ["Thunderwave",1,"Bard Druid Sorcerer Wizard","15-ft cube of thunder, 2d8, pushes creatures away, Con save."]
+ ["Speak with Animals",1,"Bard Druid Ranger Warlock","Talk with beasts for 10 minutes (ritual)."],
+ ["Tasha's Hideous Laughter",1,"Bard Warlock Wizard","The target falls prone laughing and can't act, Wis save (concentration)."],
+ ["Tenser's Floating Disk",1,"Wizard","A floating disk carries up to 500 lb (ritual)."],
+ ["Thunderous Smite",1,"Paladin","Your next hit adds 2d6 thunder and can push the target 10 ft and knock it prone."],
+ ["Thunderwave",1,"Bard Druid Sorcerer Wizard","A 15-ft cube of thunder, 2d8, pushes creatures away, Con save."],
+ ["Unseen Servant",1,"Bard Warlock Wizard","An invisible force does simple tasks for you (ritual)."],
+ ["Witch Bolt",1,"Sorcerer Warlock Wizard","Ranged spell attack, 2d12 lightning; zap it again with a bonus action each turn (concentration)."],
+ ["Wrathful Smite",1,"Paladin","Your next hit adds 1d6 necrotic and may frighten the target."]
 ];
 const spellsFor=(list,lvl)=>SPELLS.filter(s=>s[1]===lvl&&s[2].split(" ").includes(list));
 const spellNote=n=>{const s=SPELLS.find(x=>x[0]===n);return s?s[3]:""};
@@ -379,14 +429,26 @@ function calcAC(){
   default:ac=10+d;armored=false;
  }
  if(S.cls==="Fighter"&&S.style==="Defense"&&armored)ac+=1;
+ if(S.cls==="Warlock"&&S.order==="Armor of Shadows")ac=Math.max(ac,13+d);
  return ac;
 }
 function maxHP(){const c=CLASSES[S.cls];const f=finalScores();let hp=c.hd+mod(f.CON);if(S.species&&SPECIES[S.species].hpBonus)hp+=1;if(hasFeat("Tough"))hp+=2;return Math.max(1,hp)}
 function speed(){if(S.species==="Elf"&&S.spChoice==="Wood")return 35;return S.species?SPECIES[S.species].speed:30}
 function darkvision(){if(!S.species)return 0;if(S.species==="Elf"&&S.spChoice==="Drow")return 120;return SPECIES[S.species].dark}
 function castInfo(){
- const c=CLASSES[S.cls];if(!c||!c.cast)return null;const ci={...c.cast};
+ const c=CLASSES[S.cls];if(!c||!c.cast)return null;const ci={slots:2,rest:"long",bonus:[],...c.cast};
  if((S.cls==="Cleric"&&S.order==="Thaumaturge")||(S.cls==="Druid"&&S.order==="Magician"))ci.cantrips+=1;return ci;
+}
+function extraSpells(){
+ const L=[];const sp=S.species,ch=S.spChoice;
+ if(sp==="Aasimar")L.push([0,"Light","Aasimar"]);
+ if(sp==="Elf"){const m={Drow:"Dancing Lights",High:"Prestidigitation",Wood:"Druidcraft"};if(m[ch])L.push([0,m[ch],"Elf ("+ch+")"]);}
+ if(sp==="Gnome"){if(ch==="Forest")L.push([0,"Minor Illusion","Gnome (Forest)"]);if(ch==="Rock"){L.push([0,"Mending","Gnome (Rock)"]);L.push([0,"Prestidigitation","Gnome (Rock)"]);}}
+ if(sp==="Tiefling"){L.push([0,"Thaumaturgy","Tiefling"]);const m={Abyssal:"Poison Spray",Chthonic:"Chill Touch",Infernal:"Fire Bolt"};if(m[ch])L.push([0,m[ch],"Tiefling ("+ch+")"]);}
+ const ci=castInfo();if(ci)ci.bonus.forEach(n=>L.push([0,n,S.cls]));
+ if(S.cls==="Warlock"&&S.order==="Pact of the Chain")L.push([1,"Find Familiar (ritual)","Pact of the Chain"]);
+ const out=[];L.forEach(x=>{const d=out.find(y=>y[1]===x[1]);if(d)d[2]+=" / "+x[2];else out.push([...x])});
+ return out;
 }
 function attacks(){
  const g=classGear();if(!g)return[];const f=finalScores();const c=CLASSES[S.cls];
@@ -395,7 +457,7 @@ function attacks(){
   let hit=PB+m;if(S.cls==="Fighter"&&S.style==="Archery"&&W.ab==="DEX")hit+=2;
   let dmg=W.d.replace(/^(\S+)/,`$1${m?sg(m):""}`);
   if(S.cls==="Fighter"&&S.style==="Dueling"&&!["Greatsword","Greataxe","Longbow","Shortbow"].includes(w)&&W.ab!=="DEX")dmg+=" (+2 Dueling)";
-  return {name:w,hit:sg(hit),dmg,note:W.note||""}});
+  return {name:w,hit:sg(hit),dmg,note:W.note||""}}).concat(S.cls==="Warlock"&&S.order==="Pact of the Blade"?[{name:"Pact weapon",hit:sg(PB+mod(f.CHA)),dmg:"weapon die "+sg(mod(f.CHA)),note:"conjured; uses Cha"}]:[]);
 }
 
 /* ======================= STEPS ======================= */
@@ -451,7 +513,7 @@ V.class=()=>S.cls?true:"Pick a class to continue.";
 
 R.classopt=()=>{
  const c=CLASSES[S.cls];let h=`<h2>${S.cls} options</h2><p class="lead">A few choices that come with your class.</p>`;let any=false;
- if(c.order){any=true;h+=`<h3>${c.order.title}</h3><div class="why">This shapes what kind of ${S.cls.toLowerCase()} you are: more of a fighter, or more of a spellcaster.</div>`+optGrid(Object.entries(c.order.opts).map(([k,v])=>({key:k,blurb:v})),S.order)}
+ if(c.order){any=true;h+=`<h3>${c.order.title}</h3><div class="why">${c.order.why||`This shapes what kind of ${S.cls.toLowerCase()} you are: more of a fighter, or more of a spellcaster.`}</div>`+optGrid(Object.entries(c.order.opts).map(([k,v])=>({key:k,blurb:v})),S.order)}
  if(c.style){any=true;h+=`<h3>Fighting Style</h3><div class="why">A fighting technique you've mastered. Pick one that matches your weapons.</div><div class="grid" id="sty">${Object.entries(c.style).map(([k,v])=>`<div class="opt ${S.style===k?'sel':''}" data-s="${esc(k)}"><h3>${k}</h3><p>${v}</p></div>`).join("")}</div>`}
  if(c.gearOpts){any=true;h+=`<h3>Starting equipment</h3><div class="why">Heavy armor and a big weapon (use Strength), or light armor and a bow (use Dexterity).</div><div class="grid" id="gr">${Object.entries(c.gearOpts).map(([k,v])=>`<div class="opt ${S.gearOpt===k?'sel':''}" data-g="${esc(k)}"><h3>${k}</h3><p>${v.text}</p></div>`).join("")}</div>`}
  if(!any){const g=classGear();h+=`<div class="detail"><h3>Nothing extra to choose</h3><p>Your ${S.cls} starting equipment:</p><p>${g.text}</p></div>`}
@@ -578,7 +640,7 @@ V.skills=()=>{const c=CLASSES[S.cls];if(S.clsSkills.length!==c.skillN)return`Cho
 
 R.lang=()=>{const c=CLASSES[S.cls];
  M.innerHTML=`<h2>Languages</h2><p class="lead">You speak <b>Common</b>. Choose two more.</p>
- <div class="why">Languages let you talk to (and eavesdrop on) other peoples. Pick ones that fit your story: a dwarf likely speaks Dwarvish, a sage might know Draconic.${c.extraLang?` As a ${S.cls} you also know <b>${c.extraLang}</b>.`:""}${S.cls==="Druid"?" As a Druid you also know <b>Druidic</b>.":""}</div>
+ <div class="why">Languages let you talk to (and eavesdrop on) other peoples. Pick ones that fit your story: a dwarf likely speaks Dwarvish, a sage might know Draconic. Languages marked <b>rare</b> are unusual for a new character; check with your DM.${c.extraLang?` As a ${S.cls} you also know <b>${c.extraLang}</b>.`:""}${S.cls==="Druid"?" As a Druid you also know <b>Druidic</b>.":""}</div>
  <p class="counter ${S.langs.length===2?'ok':''}">Chosen: ${S.langs.length} / 2</p>
  <div class="checks">${LANGS.map(l=>`<label><input type="checkbox" data-l="${l}" ${S.langs.includes(l)?'checked':''}><span>${l}</span></label>`).join("")}</div>`;
  M.querySelectorAll("[data-l]").forEach(el=>el.onchange=()=>{const i=S.langs.indexOf(el.dataset.l);if(i>=0)S.langs.splice(i,1);else{if(S.langs.length>=2){el.checked=false;setErr("Only two.");return}S.langs.push(el.dataset.l)}render()});
@@ -587,18 +649,18 @@ V.lang=()=>S.langs.length===2?true:"Choose two languages.";
 
 function miFeats(){return feats().filter(f=>f.name==="Magic Initiate").map((f,i)=>({...f,key:"mi"+i}))}
 R.spells=()=>{
- const ci=castInfo();const mis=miFeats();
- if(!ci&&!mis.length){M.innerHTML=`<h2>Spells</h2><div class="detail"><h3>No spells for you</h3><p>A level 1 ${S.cls} doesn't cast spells${S.cls==="Barbarian"||S.cls==="Fighter"||S.cls==="Monk"||S.cls==="Rogue"?"":" yet"}. Click Next.</p></div>`;return}
+ const ci=castInfo();const mis=miFeats();{const kn=extraSpells().map(x=>x[1]);S.cantrips=S.cantrips.filter(n=>!kn.includes(n));}
+ if(!ci&&!mis.length){M.innerHTML=`<h2>Spells</h2><div class="detail"><h3>No spells for you</h3><p>A level 1 ${S.cls} doesn't cast spells${extraSpells().length?` (your species' cantrips are listed on your sheet automatically)`:""}${S.cls==="Barbarian"||S.cls==="Fighter"||S.cls==="Monk"||S.cls==="Rogue"?"":" yet"}. Click Next.</p></div>`;return}
  const f=finalScores();let h=`<h2>Spells</h2><p class="lead">Choose your magic.</p>
- <div class="why"><b>Cantrips</b> are minor spells you can cast as often as you like. <b>1st-level spells</b> use up a <b>spell slot</b>; you have 2 slots, and get them back after a long rest. Spells you <b>prepare</b> are the ones you can cast today; you can change them after a long rest.</div>`;
- if(ci){const dc=8+PB+mod(f[ci.ab]);h+=`<div class="detail"><h3>${S.cls} spellcasting</h3><p>Casting ability: <b>${ABIL_NAME[ci.ab]}</b> · Spell save DC <b>${dc}</b> · Spell attack <b>${sg(PB+mod(f[ci.ab]))}</b> · Slots: <b>2 × 1st level</b>${ci.always?` · Always prepared: <b>${ci.always.join(", ")}</b>`:""}${ci.book?` · Your spellbook holds ${ci.book} spells: write ${ci.book-ci.prep} more into it by hand.`:""}</p></div>`;
-  if(ci.cantrips){const L=spellsFor(ci.list,0);h+=`<h3>Cantrips</h3><p class="counter ${S.cantrips.length===ci.cantrips?'ok':''}">${S.cantrips.length} / ${ci.cantrips}</p><div class="checks">${L.map(s=>`<label><input type="checkbox" data-ct="${esc(s[0])}" ${S.cantrips.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>`}
+ <div class="why"><b>Cantrips</b> are minor spells you can cast as often as you like. <b>1st-level spells</b> use up a <b>spell slot</b>; ${ci?`you have ${ci.slots} slot${ci.slots>1?"s":""}, and get ${ci.slots>1?"them":"it"} back after a ${ci.rest==="short"?"<b>short or long rest</b>":"long rest"}`:"you get your slots back after a long rest"}. Spells you <b>prepare</b> are the ones you can cast today; ${S.cls==="Warlock"?"you can swap one when you level up":"you can change them after a long rest"}.</div>`;
+ if(ci){const dc=8+PB+mod(f[ci.ab]);h+=`<div class="detail"><h3>${S.cls} spellcasting</h3><p>Casting ability: <b>${ABIL_NAME[ci.ab]}</b> · Spell save DC <b>${dc}</b> · Spell attack <b>${sg(PB+mod(f[ci.ab]))}</b> · Slots: <b>${ci.slots} × 1st level${ci.rest==="short"?" (back on a short rest)":""}</b>${ci.bonus.length?` · Also known: <b>${ci.bonus.join(", ")}</b>`:""}${ci.always?` · Always prepared: <b>${ci.always.join(", ")}</b>`:""}${ci.book?` · Your spellbook holds ${ci.book} spells: write ${ci.book-ci.prep} more into it by hand.`:""}</p></div>`;
+  if(ci.cantrips){const known=extraSpells().map(x=>x[1]);const L=spellsFor(ci.list,0).filter(s=>!known.includes(s[0]));h+=`<h3>Cantrips</h3><p class="counter ${S.cantrips.length===ci.cantrips?'ok':''}">${S.cantrips.length} / ${ci.cantrips}</p><div class="checks">${L.map(s=>`<label><input type="checkbox" data-ct="${esc(s[0])}" ${S.cantrips.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>`}
   const L1=spellsFor(ci.list,1).filter(s=>!(ci.always||[]).includes(s[0]));
   h+=`<h3>Prepared 1st-level spells</h3><p class="counter ${S.prepared.length===ci.prep?'ok':''}">${S.prepared.length} / ${ci.prep}</p><div class="checks">${L1.map(s=>`<label><input type="checkbox" data-pp="${esc(s[0])}" ${S.prepared.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>`;}
  mis.forEach(m=>{const st=S.mi[m.key]||(S.mi[m.key]={c:[],s:null,ab:m.mi==="Wizard"?"INT":"WIS"});
   h+=`<div class="detail" style="margin-top:18px"><h3>Magic Initiate (${m.mi}) <span class="small">from ${esc(m.src)}</span></h3>
   <p>Pick <b>2 ${m.mi} cantrips</b> and <b>one 1st-level ${m.mi} spell</b>. You can cast the 1st-level spell once per long rest for free, or with your spell slots if you have any. Spellcasting ability: <select data-mab="${m.key}">${["INT","WIS","CHA"].map(a=>`<option value="${a}" ${st.ab===a?'selected':''}>${ABIL_NAME[a]}</option>`).join("")}</select></p>
-  <p class="counter ${st.c.length===2?'ok':''}">Cantrips ${st.c.length} / 2</p><div class="checks">${spellsFor(m.mi,0).map(s=>`<label><input type="checkbox" data-mc="${m.key}|${esc(s[0])}" ${st.c.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>
+  <p class="counter ${st.c.length===2?'ok':''}">Cantrips ${st.c.length} / 2</p><div class="checks">${spellsFor(m.mi,0).filter(s=>!extraSpells().some(x=>x[1]===s[0])&&!S.cantrips.includes(s[0])).map(s=>`<label><input type="checkbox" data-mc="${m.key}|${esc(s[0])}" ${st.c.includes(s[0])?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div>
   <p class="counter ${st.s?'ok':''}">1st-level spell ${st.s?1:0} / 1</p><div class="checks">${spellsFor(m.mi,1).map(s=>`<label><input type="radio" name="ms${m.key}" data-ms="${m.key}|${esc(s[0])}" ${st.s===s[0]?'checked':''}><span><b>${s[0]}</b><span class="d">${s[3]}</span></span></label>`).join("")}</div></div>`});
  M.innerHTML=h;
  M.querySelectorAll("[data-ct]").forEach(el=>el.onchange=()=>{const a=S.cantrips,k=el.dataset.ct,i=a.indexOf(k);if(i>=0)a.splice(i,1);else{if(a.length>=ci.cantrips){el.checked=false;setErr(`Only ${ci.cantrips} cantrips.`);return}a.push(k)}render()});
@@ -629,10 +691,10 @@ V.details=()=>true;
 /* ======================= SHEET ======================= */
 function featureList(){
  const c=CLASSES[S.cls];const s=SPECIES[S.species];const L=[];
- c.feats.filter(f=>!/^(Divine Order|Primal Order|Fighting Style)/.test(f)).forEach(f=>L.push(f));
+ c.feats.filter(f=>!/^(Divine Order|Primal Order|Fighting Style|Eldritch Invocation)/.test(f)).forEach(f=>L.push(f));
  if(S.order)L.push(`${c.order.title}: ${S.order}: ${c.order.opts[S.order]}`);
  if(S.style)L.push(`Fighting Style: ${S.style}: ${c.style[S.style]}`);
- s.traits.forEach(t=>L.push(`${S.species}: ${t}`));
+ s.traits.filter(t=>!(s.choice&&t.startsWith(s.choice.title))).forEach(t=>L.push(`${S.species}: ${t}`));
  if(s.choice&&S.spChoice)L.push(`${s.choice.title}: ${S.spChoice} (${s.choice.opts[S.spChoice]})`);
  feats().forEach(f=>L.push(`Feat: ${f.name}${f.mi?` (${f.mi})`:""}: ${FEATS[f.name]}`));
  return L;
@@ -701,19 +763,21 @@ function buildSheet(){
  </div><div class="foot">Page 2</div></div>`;
 
  let p3="";
- if(ci||mis.length){
+ const xs=extraSpells();
+ if(ci||mis.length||xs.length){
   const rows=[];
+  xs.forEach(x=>rows.push([x[0],x[1],spellNote(x[1].replace(/ \(ritual\)$/,"")),x[2]]));
   if(ci){S.cantrips.forEach(n=>rows.push([0,n,spellNote(n),S.cls]));(ci.always||[]).forEach(n=>rows.push([1,n+" (always)",spellNote(n),S.cls]));S.prepared.forEach(n=>rows.push([1,n,spellNote(n),S.cls]))}
   mis.forEach(m=>{const st=S.mi[m.key];st.c.forEach(n=>rows.push([0,n,spellNote(n),"Magic Initiate"]));rows.push([1,st.s+" (1/long rest free)",spellNote(st.s),"Magic Initiate"])});
   const head=ci?`<div class="trio" style="grid-template-columns:repeat(4,1fr)"><div class="t"><div class="v" style="font-size:13px">${ABIL_NAME[ci.ab]}</div><div class="n">Spellcasting ability</div></div><div class="t"><div class="v">${8+PB+mod(f[ci.ab])}</div><div class="n">Spell save DC</div></div><div class="t"><div class="v">${sg(PB+mod(f[ci.ab]))}</div><div class="n">Spell attack bonus</div></div>
-   <div class="t"><div class="slotrow" style="justify-content:center">1st: <span class="sq"></span><span class="sq"></span></div><div class="n">Spell slots (tick when used)</div></div></div>`:"";
+   <div class="t"><div class="slotrow" style="justify-content:center">1st: ${'<span class="sq"></span>'.repeat(ci.slots)}</div><div class="n">Spell slots${ci.rest==="short"?" (short rest)":""}</div></div></div>`:"";
   const miHead=mis.map(m=>{const st=S.mi[m.key];return`<p style="font-size:9px;margin:2px 0">Magic Initiate (${m.mi}): ability ${ABIL_NAME[st.ab]}, save DC ${8+PB+mod(f[st.ab])}, attack ${sg(PB+mod(f[st.ab]))}. Free cast of ${esc(st.s)}: <span class="sq"></span></p>`}).join("");
-  p3=`<div class="page page-break"><div class="sh-head"><div class="sh-name"><div class="v">${esc(S.name)||"&nbsp;"}</div><div class="sh-lbl">Character name</div></div><div class="sh-meta"><div><div class="v">${S.cls}</div><div class="sh-lbl">Spellcasting class</div></div></div></div>
+  p3=`<div class="page page-break"><div class="sh-head"><div class="sh-name"><div class="v">${esc(S.name)||"&nbsp;"}</div><div class="sh-lbl">Character name</div></div><div class="sh-meta"><div><div class="v">${ci?S.cls:"Species & feats"}</div><div class="sh-lbl">Spellcasting class</div></div></div></div>
   ${head}${miHead}
   <div class="box"><h4>Spells</h4><table class="spl"><tr><th style="width:.35in">Lvl</th><th style="width:1.8in">Spell</th><th>What it does</th><th style="width:1in">Source</th></tr>
   ${rows.map(r=>`<tr><td>${r[0]===0?"C":r[0]}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${r[3]}</td></tr>`).join("")}
   ${Array.from({length:Math.max(8,38-rows.length)},()=>`<tr><td></td><td></td><td></td><td></td></tr>`).join("")}</table></div>
-  ${ci&&ci.book?`<p style="font-size:9px">Wizard: your spellbook holds ${ci.book} spells. Write the extra ${ci.book-ci.prep} in the blank rows.</p>`:""}
+  ${S.order==="Pact of the Tome"?`<p style="font-size:9px">Pact of the Tome: write your Book of Shadows' 3 cantrips and 2 ritual spells (from any class) in the blank rows.</p>`:""}${xs.some(x=>x[2].startsWith("Tiefling"))?`<p style="font-size:9px">Tiefling: choose Intelligence, Wisdom or Charisma as the casting ability for your legacy spells and note it here: ________</p>`:""}${ci&&ci.book?`<p style="font-size:9px">Wizard: your spellbook holds ${ci.book} spells. Write the extra ${ci.book-ci.prep} in the blank rows.</p>`:""}
   <div class="foot">Page 3: spells</div></div>`;
  }
  return `<div class="sheet" id="sheet">${p1}${p2}${p3}</div>`;
@@ -728,9 +792,9 @@ R.review=()=>{
  restart.onclick=()=>{if(confirm("Start over? This clears the current character."))location.reload()};
  pdf.onclick=()=>{
   if(typeof html2pdf==="undefined"){pdfmsg.textContent="The PDF tool couldn't load (are you offline?). Use Print → Save as PDF instead.";return}
-  pdf.disabled=true;pdf.textContent="Making PDF…";
+  pdf.disabled=true;pdf.textContent="Making PDF…";const sh=document.getElementById("sheet");sh.classList.add("exporting");const done=()=>sh.classList.remove("exporting");
   html2pdf().set({margin:0,filename:fn+".pdf",image:{type:"jpeg",quality:0.97},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"in",format:"letter",orientation:"portrait"},pagebreak:{mode:["css"],before:".page-break"}})
-   .from(document.getElementById("sheet")).save().then(()=>{pdf.disabled=false;pdf.textContent="⬇ Download PDF"}).catch(e=>{pdf.disabled=false;pdf.textContent="⬇ Download PDF";pdfmsg.textContent="PDF failed: "+e+". Use Print → Save as PDF instead."});
+   .from(document.getElementById("sheet")).save().then(()=>{done();pdf.disabled=false;pdf.textContent="⬇ Download PDF"}).catch(e=>{done();pdf.disabled=false;pdf.textContent="⬇ Download PDF";pdfmsg.textContent="PDF failed: "+e+". Use Print → Save as PDF instead."});
  };
 };
 V.review=()=>true;
